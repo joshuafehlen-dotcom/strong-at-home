@@ -206,6 +206,7 @@ textarea{width:100%;min-height:80px;border:1.5px solid var(--line);border-radius
 </style>
 <div class="sheet" id="sheet"><div class="pn" id="sheetp" role="dialog" aria-label="Choose a move"></div></div>
 <div class="restov" id="rest" role="dialog" aria-modal="true" aria-label="Rest"></div>
+<div class="love" id="love" role="status" aria-live="polite"></div>
 <div class="toast" id="toast" role="status"></div>
 
 <style>
@@ -688,6 +689,28 @@ function pickSwap(m){
 let ses=null,clkT=null,restT=null;
 const SK='strong-at-home-session';
 function sesDraft(){try{const s=JSON.parse(localStorage.getItem(SK));if(s&&WM[s.wid]&&Date.now()-s.start<12*3600e3&&Array.isArray(s.items)&&!s.items.some(x=>x.t==='move'))return s}catch(e){}return null}
+/* A little note from her husband: once per workout, at a random point in the middle */
+const LOVE=['Your husband loves you','Your husband thinks you look hot today.','Your husband thinks you’re super extremely sexy','Nice ass','Call your husband… he misses you.',
+ 'Those squats are a public service. Your husband says thank you.',
+ 'Your husband would like to report that the view from behind is excellent.',
+ 'Every rep is for you. The booty is a gift to your husband.',
+ 'Your husband wants to be the next set of reps.',
+ 'Warning: hotness levels are dangerously high. Your husband has been notified.',
+ 'Your husband would like to schedule a private cool-down.',
+ 'Your husband is so proud of you.',
+ 'Your husband thinks you’re the best thing that ever happened to him.',
+ 'This message was approved by your husband. And by your butt.'];
+let loveT=null;
+function loveCheck(){if(!ses||ses.loveDone)return;const N=sesSteps().length;if(N<3)return;
+ if(ses.loveAt==null){ses.loveAt=Math.max(1,Math.floor(N*(.3+Math.random()*.4)));saveSes()}
+ if(ses.step>=ses.loveAt&&ses.step<N){ses.loveDone=1;saveSes();loveShow()}}
+function loveShow(){let last=-1;try{last=+localStorage.getItem('strong-at-home-love')}catch(e){}
+ let i=Math.floor(Math.random()*LOVE.length);if(i===last)i=(i+1+Math.floor(Math.random()*(LOVE.length-1)))%LOVE.length;
+ try{localStorage.setItem('strong-at-home-love',String(i))}catch(e){}
+ const el=$('love');el.innerHTML=`<div class="lvc"><div class="lvh">${HEART}</div><p>${esc(LOVE[i])}</p><span class="lvt">Tap to close</span></div>`;el.classList.add('on');
+ try{navigator.vibrate&&navigator.vibrate([60,80,60])}catch(e){}}
+function loveHide(){clearTimeout(loveT);$('love').classList.remove('on')}
+const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.5 5c2.1 0 3.6 1.2 5.5 3.3C13.9 6.2 15.4 5 17.5 5 21 5 23 8.6 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg>';
 function saveSes(){try{ses?localStorage.setItem(SK,JSON.stringify(ses)):localStorage.removeItem(SK)}catch(e){}}
 function startSes(wid,len){
  const w=WM[wid];len=+len===60?60:30;const items=[];
@@ -697,7 +720,7 @@ function startSes(wid,len){
  ses={wid,len,wk,start:Date.now(),page:0,step:0,items,feel:'',note:''};saveSes();openSes();
 }
 function openSes(){detW=null;$('detail').classList.remove('on');$('sess').classList.add('on');document.body.style.overflow='hidden';document.body.classList.add('in-ses');rSess();clearInterval(clkT);clkT=setInterval(tickClk,1000)}
-function closeSes(){restStop();clearInterval(clkT);ses=null;saveSes();$('sess').classList.remove('on');document.body.style.overflow='';document.body.classList.remove('in-ses');$('toast').classList.remove('on');renderAll()}
+function closeSes(){restStop();loveHide();clearInterval(clkT);ses=null;saveSes();$('sess').classList.remove('on');document.body.style.overflow='';document.body.classList.remove('in-ses');$('toast').classList.remove('on');renderAll()}
 const elapsed=()=>{const s=Math.floor((Date.now()-ses.start)/1000);return Math.floor(s/60)+':'+pad(s%60)};
 function tickClk(){const c=$('clk');if(c&&ses)c.textContent=elapsed()}
 const sesSteps=()=>{const S=[];ses.items.forEach((it,p)=>{if(it.t==='list')it.rows.forEach((x,i)=>S.push({p,i}));else for(let r=0;r<it.rounds;r++)it.moves.forEach((x,i)=>S.push({p,i,r}))});return S};
@@ -882,6 +905,7 @@ function rProgress(){
 
 /* ---------- events ---------- */
 document.addEventListener('click',ev=>{
+ if(ev.target.closest('#love')){loveHide();return}
  const b=ev.target.closest('[data-tab],[data-act]');if(!b)return;
  if(b.dataset.tab){if(ses)return;closeDetail();showTab(b.dataset.tab);return}
  const a=b.dataset.act,d=b.dataset;
@@ -908,8 +932,8 @@ document.addEventListener('click',ev=>{
  else if(a==='rest')restStop()
  else if(a==='next'||a==='prev'||a==='back1'){const S=sesSteps(),cur=S[ses.step];let rest=false;
   if(a==='next'&&cur){const it=ses.items[cur.p];if(it.t==='list')it.rows[cur.i].done=true;else{it.moves[cur.i].log[cur.r].done=true;rest=cur.i===it.moves.length-1&&cur.r<it.rounds-1}}
-  ses.step=Math.max(0,Math.min(S.length,ses.step+(a==='next'?1:-1)));saveSes();restStop();$('toast').classList.remove('on');rSess();$('sess').scrollTop=0;if(rest)restStart()}
- else if(a==='quit'){if(held(b)){restStop();clearInterval(clkT);ses=null;$('sess').classList.remove('on');document.body.style.overflow='';document.body.classList.remove('in-ses');$('toast').classList.remove('on');renderAll()}}
+  ses.step=Math.max(0,Math.min(S.length,ses.step+(a==='next'?1:-1)));saveSes();restStop();$('toast').classList.remove('on');rSess();$('sess').scrollTop=0;if(rest)restStart();if(a==='next')loveCheck()}
+ else if(a==='quit'){if(held(b)){restStop();loveHide();clearInterval(clkT);ses=null;$('sess').classList.remove('on');document.body.style.overflow='';document.body.classList.remove('in-ses');$('toast').classList.remove('on');renderAll()}}
  else if(a==='feel'){ses.feel=d.v;saveSes();rSess()}
  else if(a==='save')saveWorkout();
  else if(a==='useplan'){applyPlan(d.p);rPlan();window.scrollTo(0,0);toast('Plan set. Your week is ready.')}
@@ -1143,6 +1167,19 @@ button.holding::after{background:rgba(110,36,51,.28)}
 .rnx b{display:block;font:500 22px/1.15 "Inter Tight",sans-serif;letter-spacing:-.01em;margin:3px 0 2px}
 .rnx em{font-style:normal;color:var(--mute);font-size:15px}
 .rin .pri{width:100%}
+/* love note: a centred glass card */
+.love{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(31,26,27,.12);cursor:pointer}
+.love.on{display:flex;animation:restin .25s ease}
+.lvc{width:min(320px,100%);box-sizing:border-box;padding:26px 24px 24px;border-radius:30px;text-align:center;
+ background:var(--shine),linear-gradient(160deg,rgba(255,255,255,.93),rgba(255,242,245,.86));-webkit-backdrop-filter:blur(20px) saturate(185%);backdrop-filter:blur(20px) saturate(185%);
+ box-shadow:var(--rim),0 24px 60px rgba(110,36,51,.22);animation:lovein .5s cubic-bezier(.2,.9,.3,1.25)}
+@keyframes lovein{from{opacity:0;transform:scale(.85) translateY(10px)}to{opacity:1;transform:none}}
+.lvh{width:56px;height:56px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;
+ background:radial-gradient(circle at 35% 30%,#b04a60,#6e2433 70%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 20px rgba(110,36,51,.35)}
+.lvh svg{width:28px;height:28px;fill:#fff;animation:beat 1.1s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.18)}30%{transform:scale(1)}45%{transform:scale(1.1)}}
+.lvt{display:block;margin-top:14px;font-size:13px;font-weight:500;color:var(--mute)}
+.lvc p{margin:0;font:500 24px/1.25 "Inter Tight",sans-serif;letter-spacing:-.015em;color:var(--ink)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  .week,.hero,.stat,.wcard,.mv,.lr,.mvc,.plc,.set2,.cal,.bars,.pb,details.h,.empty,.prow,.opt,.note,.set,.tabs,.psheet,.sheet .pn{background:rgba(255,255,255,.9)}
 }

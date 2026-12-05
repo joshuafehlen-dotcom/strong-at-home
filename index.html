@@ -520,7 +520,7 @@ function norm(s){
  const okD=x=>/^\d{4}-\d\d-\d\d$/.test(x);o.bw=Array.isArray(s.bw)?s.bw.filter(e=>e&&okD(e.d)&&+e.v>0&&(e.u==='lb'||e.u==='kg')).map(e=>({d:e.d,v:+e.v,u:e.u})).slice(-520):[];o.bwSkip=okD(s.bwSkip)?s.bwSkip:'';
  if(Array.isArray(s.hist))o.hist=s.hist.filter(h=>h&&WM[h.w]&&/^\d{4}-\d\d-\d\d$/.test(h.d)).slice(-300);
  if(![0,45,60,90].includes(+o.prefs.rest))o.prefs.rest=60;
- o.prefs.len=o.prefs.len==60?60:30;o.prefs.demos=o.prefs.demos===true;if(!/^\d\d:\d\d$/.test(o.prefs.time||''))o.prefs.time='07:00';o.prefs.unit='lb';
+ o.prefs.len=o.prefs.len==60?60:30;o.prefs.demos=false;if(!/^\d\d:\d\d$/.test(o.prefs.time||''))o.prefs.time='07:00';o.prefs.unit='lb';
  return o;
 }
 let st;try{st=norm(JSON.parse(localStorage.getItem(KEY)))}catch(e){st=DEF()}
@@ -837,7 +837,6 @@ function rPlan(){
  <div class="sec">Settings</div>
  <div class="set2"><span>Workout time</span><input type="time" data-pref="time" value="${esc(st.prefs.time)}" aria-label="Workout time" style="width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px;padding:0 10px"></div>
  <div class="set2"><span>Rest timer between sets</span><select data-pref="rest" aria-label="Rest timer">${[[0,'Off'],[45,'45 sec'],[60,'60 sec'],[90,'90 sec']].map(([v,l])=>`<option value="${v}" ${st.prefs.rest==v?'selected':''}>${l}</option>`).join('')}</select></div>
- <div class="set2"><span>Move demos</span><select data-pref="demos" aria-label="Move demos"><option value="0" ${st.prefs.demos?'':'selected'}>Hidden until tapped</option><option value="1" ${st.prefs.demos?'selected':''}>Always show</option></select></div>
  <div class="set2"><span>Reset swapped moves</span><button class="ghost" data-act="resetswaps" style="min-height:40px">Reset</button></div>
  <p class="sync">${syncMsg}</p>`;
 }
@@ -953,12 +952,12 @@ renderAll();requestAnimationFrame(anim);initSync();
    Soft ambient colour behind everything, translucent frosted panels with a bright
    top edge, a floating capsule dock, and glossy primary buttons. */
 :root{
- --amb:radial-gradient(70% 45% at 0% 0%,rgba(122,44,60,.17),transparent 70%),
-       radial-gradient(60% 40% at 100% 18%,rgba(43,111,207,.13),transparent 70%),
-       radial-gradient(70% 45% at 30% 100%,rgba(232,168,140,.24),transparent 70%),
-       radial-gradient(50% 35% at 100% 85%,rgba(150,120,200,.12),transparent 70%),#f1ece7;
+ --amb:radial-gradient(70% 45% at 0% 0%,rgba(122,44,60,.24),transparent 70%),
+       radial-gradient(60% 40% at 100% 18%,rgba(43,111,207,.19),transparent 70%),
+       radial-gradient(70% 45% at 30% 100%,rgba(232,168,140,.34),transparent 70%),
+       radial-gradient(50% 35% at 100% 85%,rgba(150,120,200,.18),transparent 70%),#f1ece7;
  --gl:rgba(255,255,255,.34);--gl2:rgba(255,255,255,.48);--glb:rgba(255,255,255,.78);
- --blur:blur(8px) saturate(140%);
+ --blur:blur(8px) saturate(185%);
  --edge:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.45);
  --lift:0 10px 30px rgba(31,26,27,.08),0 2px 6px rgba(31,26,27,.04);
 }
@@ -1058,6 +1057,49 @@ button{transition:transform .12s ease}
 .bwf input{border:0;background:transparent;font:500 48px/1.1 "Inter Tight",sans-serif;letter-spacing:-.02em;width:4.2em;text-align:right;color:var(--ink);padding:0}.bwf input::placeholder{color:#9db5d6}.bwf span{font-size:18px;color:var(--mute);font-weight:600}
 /* hold-to-confirm fill reads on glass */
 button.holding::after{background:rgba(110,36,51,.28)}
+
+/* ---------- extra liquid glass: light, not frost ----------
+   A specular shine across the top-left, a bright rim that catches light at the top
+   and bounces off the bottom edge, and a soft inner glow. Blur stays light. */
+:root{
+ --shine:radial-gradient(130% 70% at 0% 0%,rgba(255,255,255,.62),rgba(255,255,255,0) 55%),
+         linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 38%);
+ --rim:inset 0 1.5px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(255,255,255,.55),
+       inset 0 0 0 1px rgba(255,255,255,.42),inset 0 0 24px rgba(255,255,255,.18);
+}
+.week,.hero,.stat,.wcard,.mv,.lr,.mvc,.plc,.set2,.cal,.bars,.pb,details.h,.empty,.prow,.opt,.note,.set,.rnd.cur,.wkn,.bwc{
+ background:var(--shine),linear-gradient(160deg,rgba(255,255,255,.36),rgba(255,255,255,.14));
+ box-shadow:var(--rim),0 12px 32px rgba(31,26,27,.08),0 2px 6px rgba(31,26,27,.04)}
+.plc.on{box-shadow:var(--rim),0 0 0 2px rgba(110,36,51,.55),0 12px 32px rgba(31,26,27,.08)}
+.hero .wkn,.plc .wkn{background:var(--shine),rgba(255,255,255,.2);box-shadow:var(--rim)}
+
+/* glass controls get the same shine */
+.ib,.clk,.note button,.feel button,.filt button:not(.on),.nav2 .back,.pfoot .back,.ck,.pick button,.ghost{
+ background:var(--shine),rgba(255,255,255,.34);box-shadow:var(--rim),0 4px 14px rgba(31,26,27,.07)}
+.sw{background:var(--shine),linear-gradient(160deg,rgba(226,237,252,.7),rgba(206,224,250,.4));box-shadow:var(--rim),0 4px 14px rgba(43,111,207,.1)}
+.dm{background:var(--shine),linear-gradient(160deg,rgba(248,232,234,.7),rgba(239,218,222,.4));box-shadow:var(--rim),0 4px 14px rgba(110,36,51,.08)}
+.chip{background:var(--shine),rgba(226,237,252,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(255,255,255,.5)}
+
+/* glossy primary buttons: a light band across the top like a glass bead */
+.pri,.pnx{background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.06) 48%,rgba(255,255,255,0) 50%),
+ linear-gradient(180deg,#8d3447 0%,#6e2433 55%,#5f1d2b 100%);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(255,255,255,.12),inset 0 -3px 8px rgba(0,0,0,.18),0 10px 26px rgba(110,36,51,.34)}
+
+/* dock: a clear glass lens with a bubble for the active tab */
+.tabs{background:var(--shine),linear-gradient(160deg,rgba(255,255,255,.5),rgba(255,255,255,.26));
+ -webkit-backdrop-filter:blur(10px) saturate(190%);backdrop-filter:blur(10px) saturate(190%);
+ box-shadow:var(--rim),0 16px 44px rgba(31,26,27,.18),0 2px 8px rgba(31,26,27,.06)}
+.tabs button.on{background:radial-gradient(120% 90% at 30% 0%,rgba(255,255,255,.95),rgba(255,255,255,.55) 60%,rgba(255,255,255,.4));
+ box-shadow:inset 0 1.5px 0 #fff,inset 0 -1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(255,255,255,.6),0 6px 16px rgba(31,26,27,.12)}
+
+/* workout player card, swap sheet and toast */
+.psheet{background:var(--shine),linear-gradient(160deg,rgba(255,255,255,.5),rgba(255,255,255,.28));
+ -webkit-backdrop-filter:blur(10px) saturate(185%);backdrop-filter:blur(10px) saturate(185%);
+ box-shadow:var(--rim),0 18px 44px rgba(31,26,27,.16)}
+.ppill{background:var(--shine),linear-gradient(160deg,rgba(226,237,252,.72),rgba(206,224,250,.42));box-shadow:var(--rim),0 4px 14px rgba(43,111,207,.1)}
+.sheet .pn{background:var(--shine),linear-gradient(160deg,rgba(250,248,246,.74),rgba(246,242,238,.56));
+ -webkit-backdrop-filter:blur(12px) saturate(185%);backdrop-filter:blur(12px) saturate(185%);box-shadow:var(--rim),0 24px 60px rgba(31,26,27,.25)}
+.toast{background:var(--shine),linear-gradient(160deg,rgba(255,255,255,.74),rgba(255,255,255,.52));box-shadow:var(--rim),0 14px 36px rgba(31,26,27,.16)}
 
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  .week,.hero,.stat,.wcard,.mv,.lr,.mvc,.plc,.set2,.cal,.bars,.pb,details.h,.empty,.prow,.opt,.note,.set,.tabs,.psheet,.sheet .pn{background:rgba(255,255,255,.9)}

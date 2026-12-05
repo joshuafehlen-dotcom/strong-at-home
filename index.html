@@ -690,7 +690,16 @@ let ses=null,clkT=null,restT=null;
 const SK='strong-at-home-session';
 function sesDraft(){try{const s=JSON.parse(localStorage.getItem(SK));if(s&&WM[s.wid]&&Date.now()-s.start<12*3600e3&&Array.isArray(s.items)&&!s.items.some(x=>x.t==='move'))return s}catch(e){}return null}
 /* A little note from her husband: once per workout, at a random point in the middle */
-const LOVE=['Your husband loves you','Your husband thinks you look hot today.','Your husband thinks you’re super extremely sexy','Nice ass','Call your husband… he misses you.'];
+const LOVE=['Your husband loves you','Your husband thinks you look hot today.','Your husband thinks you’re super extremely sexy','Nice ass','Call your husband… he misses you.',
+ 'Those squats are a public service. Your husband says thank you.',
+ 'Your husband would like to report that the view from behind is excellent.',
+ 'Every rep is for you. The booty is a gift to your husband.',
+ 'Your husband wants to be the next set of reps.',
+ 'Warning: hotness levels are dangerously high. Your husband has been notified.',
+ 'Your husband would like to schedule a private cool-down.',
+ 'Your husband is so proud of you.',
+ 'Your husband thinks you’re the best thing that ever happened to him.',
+ 'This message was approved by your husband. And by your butt.'];
 let loveT=null;
 function loveCheck(){if(!ses||ses.loveDone)return;const N=sesSteps().length;if(N<3)return;
  if(ses.loveAt==null){ses.loveAt=Math.max(1,Math.floor(N*(.3+Math.random()*.4)));saveSes()}

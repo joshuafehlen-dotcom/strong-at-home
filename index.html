@@ -27,7 +27,8 @@ html,body{touch-action:pan-x pan-y}button,a,input,select,label{touch-action:mani
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 h1,h2,h3,.num{font-family:"Inter Tight",system-ui,sans-serif;font-weight:500;letter-spacing:-.02em;line-height:1.1;margin:0;text-wrap:balance}
 button,select,input,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:999px}
+button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:999px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button.holding{position:relative;overflow:hidden}button.holding::after{content:"";position:absolute;inset:0;background:rgba(110,36,51,.22);transform-origin:left;animation:holdfill 3s linear forwards;pointer-events:none}@keyframes holdfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--lil);outline-offset:2px}
 .wrap{max-width:560px;margin:0 auto;padding:0 18px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -168,7 +169,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .feel button{background:var(--card);font-weight:700}.feel button.on{background:var(--rose);color:#fff}
 textarea{width:100%;min-height:80px;border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;background:var(--card);font-size:16px;resize:vertical}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:var(--ink);color:#fff;border-radius:999px;padding:10px 18px;font-weight:700;z-index:9;display:none;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(31,26,27,.25)}
-.toast.on{display:flex}
+.toast.on{display:flex}.toast{pointer-events:none}.toast button{pointer-events:auto}
 .in-ses .toast{bottom:auto;top:calc(72px + env(safe-area-inset-top));font-size:18px;padding:12px 20px}
 /* one-move-per-screen player: move on top, card at the bottom */
 #sess.on.play{display:flex;flex-direction:column;overflow:hidden}
@@ -829,7 +830,7 @@ document.addEventListener('click',ev=>{
  else if(a==='closedetail')closeDetail();
  else if(a==='tlen'){todayLen=+d.v;rToday()}
  else if(a==='dlen'){detLen=+d.v;rDetail()}
- else if(a==='start'){if(sesDraft()&&!confirmTwice(b,'Tap again to replace your workout in progress'))return;startSes(d.w,d.len)}
+ else if(a==='start'){if(sesDraft()&&!held(b))return;startSes(d.w,d.len)}
  else if(a==='resume'){ses=sesDraft();if(ses)openSes()}
  else if(a==='discard'){try{localStorage.removeItem(SK)}catch(e){}rToday()}
  else if(a==='swap'){const c={wid:detW||ses.wid,key:d.key,def:d.def};if(d.from==='sess'){const it=ses.items[ses.page];c.it=it;if(d.row!=null){c.row=+d.row;c.cur=it.rows[c.row].m}else{c.mi=+d.mi;c.cur=it.moves[c.mi].m}}openSwap(c)}
@@ -846,19 +847,28 @@ document.addEventListener('click',ev=>{
  else if(a==='next'||a==='prev'||a==='back1'){const S=sesSteps(),cur=S[ses.step];let rest=false;
   if(a==='next'&&cur){const it=ses.items[cur.p];if(it.t==='list')it.rows[cur.i].done=true;else{it.moves[cur.i].log[cur.r].done=true;rest=cur.i===it.moves.length-1&&cur.r<it.rounds-1}}
   ses.step=Math.max(0,Math.min(S.length,ses.step+(a==='next'?1:-1)));saveSes();clearInterval(restT);$('toast').classList.remove('on');rSess();$('sess').scrollTop=0;if(rest)restStart()}
- else if(a==='quit'){if(confirmTwice(b,'Tap × again to leave. Your progress is kept.')){clearInterval(clkT);ses=null;$('sess').classList.remove('on');document.body.style.overflow='';document.body.classList.remove('in-ses');$('toast').classList.remove('on');renderAll()}}
+ else if(a==='quit'){if(held(b)){clearInterval(clkT);ses=null;$('sess').classList.remove('on');document.body.style.overflow='';document.body.classList.remove('in-ses');$('toast').classList.remove('on');renderAll()}}
  else if(a==='feel'){ses.feel=d.v;saveSes();rSess()}
  else if(a==='save')saveWorkout();
  else if(a==='useplan'){applyPlan(d.p);rPlan();window.scrollTo(0,0);toast('Plan set. Your week is ready.')}
- else if(a==='noplan'){if(confirmTwice(b,'Tap again to stop this plan')){st.planId='';st.planStart='';st.plan={};save();rPlan()}}
+ else if(a==='noplan'){if(held(b)){st.planId='';st.planStart='';st.plan={};save();rPlan()}}
  else if(a==='pfilt'){planFilter=+d.v;rPlan()}
  else if(a==='pday'){const i=+d.d,ds=Object.keys(st.plan).map(Number),max=Object.keys((PM[st.planId]||{d:{}}).d).length,nx=ds.includes(i)?ds.filter(x=>x!==i):ds.concat(i);if(!nx.length){toast('Keep at least one workout day');return}if(nx.length>max){toast(`This plan is ${max} days a week. Tap a day to remove it first.`,3000);return}setDays(nx);rPlan()}
  else if(a==='plen'){st.plan[d.d].len=+d.v;save();rPlan()}
  else if(a==='resetswaps'){st.swaps={};save();toast('Moves reset to the originals')}
  else if(a==='cal'){calOff+=+d.v;rProgress()}
- else if(a==='del'){if(confirmTwice(b,'Tap again to delete')){st.hist=st.hist.filter(h=>h.id!==d.id);save();rProgress()}}
+ else if(a==='del'){if(held(b)){st.hist=st.hist.filter(h=>h.id!==d.id);save();rProgress()}}
 });
-function confirmTwice(b,msg){if(b.dataset.armed){return true}b.dataset.armed='1';toast(msg,2500);setTimeout(()=>{delete b.dataset.armed},2600);return false}
+/* Hold-to-confirm: these actions need a 3-second press instead of a double tap */
+const HOLDMSG={noplan:'stop this plan',quit:'leave. Your progress is kept',del:'delete this workout',start:'replace your workout in progress'};
+const needsHold=b=>!!b&&!!HOLDMSG[b.dataset.act]&&(b.dataset.act!=='start'||!!sesDraft());
+let holdT=null,holdB=null;
+function held(b){if(b.dataset.held){delete b.dataset.held;return true}if(b.dataset.mute){delete b.dataset.mute;return false}toast(`Press and hold for 3 seconds to ${HOLDMSG[b.dataset.act]}`,2500);return false}
+function holdEnd(){if(!holdB)return;const b=holdB;holdB=null;b.classList.remove('holding');if(holdT){clearTimeout(holdT);holdT=null;b.dataset.mute='1';toast(`Hold for the full 3 seconds to ${HOLDMSG[b.dataset.act]}`,2500)}setTimeout(()=>{delete b.dataset.mute},500)}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-act]');if(!needsHold(b))return;holdEnd();holdB=b;b.classList.add('holding');toast(`Keep holding to ${HOLDMSG[b.dataset.act]}`,0);
+ holdT=setTimeout(()=>{holdT=null;b.classList.remove('holding');$('toast').classList.remove('on');try{navigator.vibrate&&navigator.vibrate(40)}catch(_){}b.dataset.held='1';b.dataset.mute='1';b.click()},3000)});
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,holdEnd));
+document.addEventListener('contextmenu',e=>{if(e.target.closest('button.holding'))e.preventDefault()});
 $('sheet').addEventListener('click',ev=>{if(ev.target.id==='sheet'){$('sheet').classList.remove('on');swapCtx=null}});
 document.addEventListener('input',ev=>{
  const t=ev.target;

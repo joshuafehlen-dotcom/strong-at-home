@@ -780,7 +780,7 @@ function rPlan(){
   <p>${esc(p.f)}</p>
   ${ed?'<div class="lbl" style="margin:12px 0 6px">Your days · tap to change</div>':''}
   <div class="mw ${ed?'ed':''}">${DAYS.map((d,i)=>{const x=dd[i],in_=`<span>${d[0]}</span><i style="background:${x?WM[x[0]].c:'transparent'}">${x?x[1]:ed?'+':''}</i>`;return ed?`<button class="${x?'':'r'}" data-act="pday" data-d="${i}" aria-pressed="${!!x}" aria-label="${DAYL[i]}${x?': '+esc(WM[x[0]].n):': rest day'}">${in_}</button>`:`<div class="${x?'':'r'}">${in_}</div>`}).join('')}</div>
-  ${ed?`<div class="dl">${DAYS.map((d,i)=>dd[i]?`<div><b>${d}</b><span>${esc(WM[dd[i][0]].n)}</span><em>${dd[i][1]} min</em></div>`:'').join('')}</div><p class="off" style="margin:8px 0 10px">Workouts fill your days in order, and repeat if you pick extra days.</p>`:''}
+  ${ed?`<div class="dl">${DAYS.map((d,i)=>dd[i]?`<div><b>${d}</b><span>${esc(WM[dd[i][0]].n)}</span><em>${dd[i][1]} min</em></div>`:'').join('')}</div><p class="off" style="margin:8px 0 10px">${(()=>{const mx=Object.keys(p.d).length,n=Object.keys(dd).length;return n<mx?`${n} of ${mx} days picked. Tap a + to add a day.`:`This plan is ${mx} days a week. To move a day, tap it to remove it, then tap a new day.`})()}</p>`:''}
   ${ed?'':`<div class="chips" style="margin:10px 0 12px">${ws.map(w=>`<span class="chip" style="background:${WM[w].c}">${esc(WM[w].n)}</span>`).join('')}</div>`}
   ${on?`<button class="ghost" data-act="noplan" style="background:none;color:var(--mute)">Stop this plan</button>`:`<button class="ghost" data-act="useplan" data-p="${p.id}">Choose this plan</button>`}</div>`};
  const list=PLANS.filter(p=>p!==cur&&(!planFilter||p.i===planFilter));
@@ -852,7 +852,7 @@ document.addEventListener('click',ev=>{
  else if(a==='useplan'){applyPlan(d.p);rPlan();window.scrollTo(0,0);toast('Plan set. Your week is ready.')}
  else if(a==='noplan'){if(confirmTwice(b,'Tap again to stop this plan')){st.planId='';st.planStart='';st.plan={};save();rPlan()}}
  else if(a==='pfilt'){planFilter=+d.v;rPlan()}
- else if(a==='pday'){const i=+d.d,ds=Object.keys(st.plan).map(Number),nx=ds.includes(i)?ds.filter(x=>x!==i):ds.concat(i);if(!nx.length){toast('Keep at least one workout day');return}setDays(nx);rPlan()}
+ else if(a==='pday'){const i=+d.d,ds=Object.keys(st.plan).map(Number),max=Object.keys((PM[st.planId]||{d:{}}).d).length,nx=ds.includes(i)?ds.filter(x=>x!==i):ds.concat(i);if(!nx.length){toast('Keep at least one workout day');return}if(nx.length>max){toast(`This plan is ${max} days a week. Tap a day to remove it first.`,3000);return}setDays(nx);rPlan()}
  else if(a==='plen'){st.plan[d.d].len=+d.v;save();rPlan()}
  else if(a==='resetswaps'){st.swaps={};save();toast('Moves reset to the originals')}
  else if(a==='cal'){calOff+=+d.v;rProgress()}

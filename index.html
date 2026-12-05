@@ -552,7 +552,7 @@ async function initSync(){
 let tab='today';
 function showTab(t){tab=t;document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));renderAll();window.scrollTo(0,0)}
 function renderAll(){({today:rToday,workouts:rWorkouts,plan:rPlan,progress:rProgress})[tab]();if(detW)rDetail();if(ses)rSess()}
-let toastT;function toast(html,ms=2200){const t=$('toast');t.innerHTML=html;t.classList.add('on');clearTimeout(toastT);if(ms)toastT=setTimeout(()=>t.classList.remove('on'),ms)}
+let toastT;function toast(html,ms=2200,cls=''){const t=$('toast');t.innerHTML=html;t.className='toast on'+(cls?' '+cls:'');clearTimeout(toastT);if(ms)toastT=setTimeout(()=>t.classList.remove('on'),ms)}
 
 const slot=(wid,key,def)=>st.swaps[wid+'|'+key]||def;
 const weekCount=mon=>{const a=ymd(mon),b=ymd(addD(mon,7));return st.hist.filter(h=>h.d>=a&&h.d<b).length};
@@ -910,9 +910,9 @@ document.addEventListener('click',ev=>{
 const HOLDMSG={noplan:'stop this plan',quit:'leave. Your progress is kept',del:'delete this workout',start:'replace your workout in progress'};
 const needsHold=b=>!!b&&!!HOLDMSG[b.dataset.act]&&(b.dataset.act!=='start'||!!sesDraft());
 let holdT=null,holdB=null;
-function held(b){if(b.dataset.held){delete b.dataset.held;return true}if(b.dataset.mute){delete b.dataset.mute;return false}toast(`Press and hold for 3 seconds to ${HOLDMSG[b.dataset.act]}`,2500);return false}
-function holdEnd(){if(!holdB)return;const b=holdB;holdB=null;b.classList.remove('holding');if(holdT){clearTimeout(holdT);holdT=null;b.dataset.mute='1';toast(`Hold for the full 3 seconds to ${HOLDMSG[b.dataset.act]}`,2500)}setTimeout(()=>{delete b.dataset.mute},500)}
-document.addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-act]');if(!needsHold(b))return;holdEnd();holdB=b;b.classList.add('holding');toast(`Keep holding to ${HOLDMSG[b.dataset.act]}`,0);
+function held(b){if(b.dataset.held){delete b.dataset.held;return true}if(b.dataset.mute){delete b.dataset.mute;return false}toast('Hold for 3 seconds',1800,'hint');return false}
+function holdEnd(){if(!holdB)return;const b=holdB;holdB=null;b.classList.remove('holding');if(holdT){clearTimeout(holdT);holdT=null;b.dataset.mute='1';toast('Hold for 3 seconds',1800,'hint')}setTimeout(()=>{delete b.dataset.mute},500)}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-act]');if(!needsHold(b))return;holdEnd();holdB=b;b.classList.add('holding');$('toast').classList.remove('on');
  holdT=setTimeout(()=>{holdT=null;b.classList.remove('holding');$('toast').classList.remove('on');try{navigator.vibrate&&navigator.vibrate(40)}catch(_){}b.dataset.held='1';b.dataset.mute='1';b.click()},3000)});
 ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,holdEnd));
 document.addEventListener('contextmenu',e=>{if(e.target.closest('button.holding'))e.preventDefault()});
@@ -1032,6 +1032,9 @@ button{transition:transform .12s ease}
 @keyframes toastin{from{opacity:0;transform:translate(-50%,10px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 .toast button{color:var(--rose);background:rgba(110,36,51,.1);font-weight:600;box-shadow:none}
 .in-ses .toast{font-size:17px;padding:12px 18px 12px 16px}
+/* hold hint: a small one-line capsule */
+.toast.hint,.in-ses .toast.hint{border-radius:999px;padding:7px 14px 7px 11px;gap:8px;font-size:13.5px;font-weight:500;white-space:nowrap}
+.toast.hint::before{width:6px;height:6px;box-shadow:0 0 0 3px rgba(110,36,51,.12)}
 
 /* workout player */
 .pstage{box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}

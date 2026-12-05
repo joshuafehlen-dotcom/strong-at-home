@@ -205,6 +205,7 @@ textarea{width:100%;min-height:80px;border:1.5px solid var(--line);border-radius
 .opt span{font-size:14px;color:var(--mute);display:block;line-height:1.35}
 </style>
 <div class="sheet" id="sheet"><div class="pn" id="sheetp" role="dialog" aria-label="Choose a move"></div></div>
+<div class="restov" id="rest" role="dialog" aria-modal="true" aria-label="Rest"></div>
 <div class="toast" id="toast" role="status"></div>
 
 <style>
@@ -552,7 +553,7 @@ async function initSync(){
 let tab='today';
 function showTab(t){tab=t;document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));renderAll();window.scrollTo(0,0)}
 function renderAll(){({today:rToday,workouts:rWorkouts,plan:rPlan,progress:rProgress})[tab]();if(detW)rDetail();if(ses)rSess()}
-let toastT;function toast(html,ms=2200){const t=$('toast');t.innerHTML=html;t.classList.add('on');clearTimeout(toastT);if(ms)toastT=setTimeout(()=>t.classList.remove('on'),ms)}
+let toastT;function toast(html,ms=2200,cls=''){const t=$('toast');t.innerHTML=html;t.className='toast on'+(cls?' '+cls:'');clearTimeout(toastT);if(ms)toastT=setTimeout(()=>t.classList.remove('on'),ms)}
 
 const slot=(wid,key,def)=>st.swaps[wid+'|'+key]||def;
 const weekCount=mon=>{const a=ymd(mon),b=ymd(addD(mon,7));return st.hist.filter(h=>h.d>=a&&h.d<b).length};
@@ -696,7 +697,7 @@ function startSes(wid,len){
  ses={wid,len,wk,start:Date.now(),page:0,step:0,items,feel:'',note:''};saveSes();openSes();
 }
 function openSes(){detW=null;$('detail').classList.remove('on');$('sess').classList.add('on');document.body.style.overflow='hidden';document.body.classList.add('in-ses');rSess();clearInterval(clkT);clkT=setInterval(tickClk,1000)}
-function closeSes(){clearInterval(clkT);ses=null;saveSes();$('sess').classList.remove('on');document.body.style.overflow='';document.body.classList.remove('in-ses');$('toast').classList.remove('on');renderAll()}
+function closeSes(){restStop();clearInterval(clkT);ses=null;saveSes();$('sess').classList.remove('on');document.body.style.overflow='';document.body.classList.remove('in-ses');$('toast').classList.remove('on');renderAll()}
 const elapsed=()=>{const s=Math.floor((Date.now()-ses.start)/1000);return Math.floor(s/60)+':'+pad(s%60)};
 function tickClk(){const c=$('clk');if(c&&ses)c.textContent=elapsed()}
 const sesSteps=()=>{const S=[];ses.items.forEach((it,p)=>{if(it.t==='list')it.rows.forEach((x,i)=>S.push({p,i}));else for(let r=0;r<it.rounds;r++)it.moves.forEach((x,i)=>S.push({p,i,r}))});return S};
@@ -739,10 +740,24 @@ function finishHTML(w){
  <button class="ghost igs" data-act="share">${IGI}Share to Instagram</button>
  <div class="sticky"><button class="pri" data-act="save">Save workout</button><button class="ghost" style="margin-top:8px;background:none;color:var(--mute)" data-act="back1">Back to cool-down</button></div>`;
 }
+/* Rest: a full-screen glass countdown between rounds. It closes by itself when the
+   time is up, or on Skip. Timed from the clock so a locked screen doesn't stall it. */
+function restStop(){clearInterval(restT);restT=null;$('rest').classList.remove('on')}
 function restStart(){
- if(!st.prefs.rest)return;let s=st.prefs.rest;clearInterval(restT);
- const draw=()=>toast(`Rest <span class="num">${Math.floor(s/60)}:${pad(s%60)}</span><button data-act="rest">Skip</button>`,0);draw();
- restT=setInterval(()=>{s--;if(s<=0){clearInterval(restT);toast('Next round. You’ve got this.',1800);try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}else draw()},1000);
+ if(!st.prefs.rest||!ses)return;restStop();$('toast').classList.remove('on');
+ const tot=st.prefs.rest,end=Date.now()+tot*1000,S=sesSteps(),cur=S[ses.step],C=2*Math.PI*54;
+ const nx=cur&&stepMove(cur),it=cur&&ses.items[cur.p];
+ const el=$('rest');el.innerHTML=`<div class="rin">
+  <div class="rlbl">Rest</div>
+  <div class="rring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="rt" cx="60" cy="60" r="54"/><circle class="rp" id="rp" cx="60" cy="60" r="54" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg>
+   <div class="rnum"><b id="rnum" class="num">${Math.floor(tot/60)}:${pad(tot%60)}</b><span>Breathe</span></div></div>
+  ${nx?`<div class="rnx"><div class="rfig">${fig(nx.m)}</div><div><span>Up next${it&&it.t==='block'?` · Round ${cur.r+1} of ${it.rounds}`:''}</span><b>${esc(M[nx.m][0])}</b><em>${esc(String(nx.reps))}${isNum(String(nx.reps))?' reps':''}</em></div></div>`:''}
+  <button class="pri" data-act="rest">Skip rest</button></div>`;
+ el.classList.add('on');
+ const tick=()=>{const ms=Math.max(0,end-Date.now()),sec=Math.ceil(ms/1000);
+  const n=$('rnum'),r=$('rp');if(n)n.textContent=`${Math.floor(sec/60)}:${pad(sec%60)}`;if(r)r.setAttribute('stroke-dashoffset',String(C*(1-ms/(tot*1000))));
+  if(ms<=0){restStop();toast('Next round. You’ve got this.',1800);try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}};
+ tick();restT=setInterval(tick,200);
 }
 function saveWorkout(){
  const moves=ses.items.filter(x=>x.t==='block').flatMap(b=>b.moves);
@@ -889,12 +904,12 @@ document.addEventListener('click',ev=>{
  else if(a==='bwskip'){st.bwSkip=ymd(monOf(new Date()));save();$('sheet').classList.remove('on');const cb=weighCb;weighCb=null;if(cb)cb()}
  else if(a==='bwlog')openWeigh();
  else if(a==='row'){const r=ses.items[ses.page].rows[+d.i];r.done=!r.done;saveSes();rSess()}
- else if(a==='set'){const it=ses.items[ses.page],r=+d.r,l=it.moves[+d.mi].log[r];l.done=!l.done;saveSes();rSess();const rd=it.moves.every(x=>x.log[r].done);if(l.done&&rd&&r<it.rounds-1)restStart();else if(!l.done||!rd){clearInterval(restT);$('toast').classList.remove('on')}}
- else if(a==='rest'){clearInterval(restT);$('toast').classList.remove('on')}
+ else if(a==='set'){const it=ses.items[ses.page],r=+d.r,l=it.moves[+d.mi].log[r];l.done=!l.done;saveSes();rSess();const rd=it.moves.every(x=>x.log[r].done);if(l.done&&rd&&r<it.rounds-1)restStart();else if(!l.done||!rd)restStop()}
+ else if(a==='rest')restStop()
  else if(a==='next'||a==='prev'||a==='back1'){const S=sesSteps(),cur=S[ses.step];let rest=false;
   if(a==='next'&&cur){const it=ses.items[cur.p];if(it.t==='list')it.rows[cur.i].done=true;else{it.moves[cur.i].log[cur.r].done=true;rest=cur.i===it.moves.length-1&&cur.r<it.rounds-1}}
-  ses.step=Math.max(0,Math.min(S.length,ses.step+(a==='next'?1:-1)));saveSes();clearInterval(restT);$('toast').classList.remove('on');rSess();$('sess').scrollTop=0;if(rest)restStart()}
- else if(a==='quit'){if(held(b)){clearInterval(clkT);ses=null;$('sess').classList.remove('on');document.body.style.overflow='';document.body.classList.remove('in-ses');$('toast').classList.remove('on');renderAll()}}
+  ses.step=Math.max(0,Math.min(S.length,ses.step+(a==='next'?1:-1)));saveSes();restStop();$('toast').classList.remove('on');rSess();$('sess').scrollTop=0;if(rest)restStart()}
+ else if(a==='quit'){if(held(b)){restStop();clearInterval(clkT);ses=null;$('sess').classList.remove('on');document.body.style.overflow='';document.body.classList.remove('in-ses');$('toast').classList.remove('on');renderAll()}}
  else if(a==='feel'){ses.feel=d.v;saveSes();rSess()}
  else if(a==='save')saveWorkout();
  else if(a==='useplan'){applyPlan(d.p);rPlan();window.scrollTo(0,0);toast('Plan set. Your week is ready.')}
@@ -910,9 +925,9 @@ document.addEventListener('click',ev=>{
 const HOLDMSG={noplan:'stop this plan',quit:'leave. Your progress is kept',del:'delete this workout',start:'replace your workout in progress'};
 const needsHold=b=>!!b&&!!HOLDMSG[b.dataset.act]&&(b.dataset.act!=='start'||!!sesDraft());
 let holdT=null,holdB=null;
-function held(b){if(b.dataset.held){delete b.dataset.held;return true}if(b.dataset.mute){delete b.dataset.mute;return false}toast(`Press and hold for 3 seconds to ${HOLDMSG[b.dataset.act]}`,2500);return false}
-function holdEnd(){if(!holdB)return;const b=holdB;holdB=null;b.classList.remove('holding');if(holdT){clearTimeout(holdT);holdT=null;b.dataset.mute='1';toast(`Hold for the full 3 seconds to ${HOLDMSG[b.dataset.act]}`,2500)}setTimeout(()=>{delete b.dataset.mute},500)}
-document.addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-act]');if(!needsHold(b))return;holdEnd();holdB=b;b.classList.add('holding');toast(`Keep holding to ${HOLDMSG[b.dataset.act]}`,0);
+function held(b){if(b.dataset.held){delete b.dataset.held;return true}if(b.dataset.mute){delete b.dataset.mute;return false}toast('Hold for 3 seconds',1800,'hint');return false}
+function holdEnd(){if(!holdB)return;const b=holdB;holdB=null;b.classList.remove('holding');if(holdT){clearTimeout(holdT);holdT=null;b.dataset.mute='1';toast('Hold for 3 seconds',1800,'hint')}setTimeout(()=>{delete b.dataset.mute},500)}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-act]');if(!needsHold(b))return;holdEnd();holdB=b;b.classList.add('holding');$('toast').classList.remove('on');
  holdT=setTimeout(()=>{holdT=null;b.classList.remove('holding');$('toast').classList.remove('on');try{navigator.vibrate&&navigator.vibrate(40)}catch(_){}b.dataset.held='1';b.dataset.mute='1';b.click()},3000)});
 ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,holdEnd));
 document.addEventListener('contextmenu',e=>{if(e.target.closest('button.holding'))e.preventDefault()});
@@ -1032,6 +1047,9 @@ button{transition:transform .12s ease}
 @keyframes toastin{from{opacity:0;transform:translate(-50%,10px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 .toast button{color:var(--rose);background:rgba(110,36,51,.1);font-weight:600;box-shadow:none}
 .in-ses .toast{font-size:17px;padding:12px 18px 12px 16px}
+/* hold hint: a small one-line capsule */
+.toast.hint,.in-ses .toast.hint{border-radius:999px;padding:7px 14px 7px 11px;gap:8px;font-size:13.5px;font-weight:500;white-space:nowrap}
+.toast.hint::before{width:6px;height:6px;box-shadow:0 0 0 3px rgba(110,36,51,.12)}
 
 /* workout player */
 .pstage{box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
@@ -1101,6 +1119,30 @@ button.holding::after{background:rgba(110,36,51,.28)}
  -webkit-backdrop-filter:blur(12px) saturate(185%);backdrop-filter:blur(12px) saturate(185%);box-shadow:var(--rim),0 24px 60px rgba(31,26,27,.25)}
 .toast{background:var(--shine),linear-gradient(160deg,rgba(255,255,255,.74),rgba(255,255,255,.52));box-shadow:var(--rim),0 14px 36px rgba(31,26,27,.16)}
 
+/* full-screen rest */
+.restov{position:fixed;inset:0;z-index:8;display:none;background:var(--amb);overflow:hidden}
+.restov.on{display:flex;animation:restin .3s ease}
+@keyframes restin{from{opacity:0}to{opacity:1}}
+.rin{margin:auto;width:min(420px,100%);box-sizing:border-box;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
+ display:flex;flex-direction:column;align-items:center;gap:clamp(14px,3.5vh,28px);max-height:100%}
+.rlbl{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--rose)}
+.rring{position:relative;width:min(68vw,34vh,280px);aspect-ratio:1;border-radius:50%;
+ background:var(--shine),linear-gradient(160deg,rgba(255,255,255,.4),rgba(255,255,255,.14));-webkit-backdrop-filter:blur(8px) saturate(185%);backdrop-filter:blur(8px) saturate(185%);
+ box-shadow:var(--rim),0 18px 44px rgba(31,26,27,.12)}
+.rring svg{position:absolute;inset:7%;width:86%;height:86%;transform:rotate(-90deg)}
+.rring .rt{fill:none;stroke:rgba(110,36,51,.1);stroke-width:7}
+.rring .rp{fill:none;stroke:var(--rose);stroke-width:7;stroke-linecap:round;transition:stroke-dashoffset .2s linear}
+.rnum{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.rnum b{font:500 clamp(48px,9vh,72px)/1 "Inter Tight",sans-serif;letter-spacing:-.03em;color:var(--ink)}
+.rnum span{font-size:14px;color:var(--mute);font-weight:500}
+.rnx{width:100%;box-sizing:border-box;display:grid;grid-template-columns:clamp(64px,11vh,92px) minmax(0,1fr);gap:14px;align-items:center;padding:10px 16px 10px 10px;border-radius:24px;
+ background:var(--shine),linear-gradient(160deg,rgba(255,255,255,.4),rgba(255,255,255,.16));-webkit-backdrop-filter:blur(8px) saturate(185%);backdrop-filter:blur(8px) saturate(185%);box-shadow:var(--rim),0 12px 32px rgba(31,26,27,.08)}
+.rfig{aspect-ratio:1;border-radius:18px;background:rgba(255,255,255,.45);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6);position:relative;overflow:hidden}
+.rfig svg{position:absolute;inset:6%;width:88%;height:88%}
+.rnx span{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.rnx b{display:block;font:500 22px/1.15 "Inter Tight",sans-serif;letter-spacing:-.01em;margin:3px 0 2px}
+.rnx em{font-style:normal;color:var(--mute);font-size:15px}
+.rin .pri{width:100%}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  .week,.hero,.stat,.wcard,.mv,.lr,.mvc,.plc,.set2,.cal,.bars,.pb,details.h,.empty,.prow,.opt,.note,.set,.tabs,.psheet,.sheet .pn{background:rgba(255,255,255,.9)}
 }

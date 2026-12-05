@@ -520,7 +520,7 @@ function norm(s){
  const okD=x=>/^\d{4}-\d\d-\d\d$/.test(x);o.bw=Array.isArray(s.bw)?s.bw.filter(e=>e&&okD(e.d)&&+e.v>0&&(e.u==='lb'||e.u==='kg')).map(e=>({d:e.d,v:+e.v,u:e.u})).slice(-520):[];o.bwSkip=okD(s.bwSkip)?s.bwSkip:'';
  if(Array.isArray(s.hist))o.hist=s.hist.filter(h=>h&&WM[h.w]&&/^\d{4}-\d\d-\d\d$/.test(h.d)).slice(-300);
  if(![0,45,60,90].includes(+o.prefs.rest))o.prefs.rest=60;
- o.prefs.len=o.prefs.len==60?60:30;o.prefs.demos=o.prefs.demos===true;if(!/^\d\d:\d\d$/.test(o.prefs.time||''))o.prefs.time='07:00';o.prefs.unit=o.prefs.unit==='kg'?'kg':'lb';
+ o.prefs.len=o.prefs.len==60?60:30;o.prefs.demos=o.prefs.demos===true;if(!/^\d\d:\d\d$/.test(o.prefs.time||''))o.prefs.time='07:00';o.prefs.unit='lb';
  return o;
 }
 let st;try{st=norm(JSON.parse(localStorage.getItem(KEY)))}catch(e){st=DEF()}
@@ -838,7 +838,6 @@ function rPlan(){
  <div class="set2"><span>Workout time</span><input type="time" data-pref="time" value="${esc(st.prefs.time)}" aria-label="Workout time" style="width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px;padding:0 10px"></div>
  <div class="set2"><span>Rest timer between sets</span><select data-pref="rest" aria-label="Rest timer">${[[0,'Off'],[45,'45 sec'],[60,'60 sec'],[90,'90 sec']].map(([v,l])=>`<option value="${v}" ${st.prefs.rest==v?'selected':''}>${l}</option>`).join('')}</select></div>
  <div class="set2"><span>Move demos</span><select data-pref="demos" aria-label="Move demos"><option value="0" ${st.prefs.demos?'':'selected'}>Hidden until tapped</option><option value="1" ${st.prefs.demos?'selected':''}>Always show</option></select></div>
- <div class="set2"><span>Weight unit</span><select data-pref="unit" aria-label="Weight unit"><option value="lb" ${st.prefs.unit==='lb'?'selected':''}>Pounds (lb)</option><option value="kg" ${st.prefs.unit==='kg'?'selected':''}>Kilograms (kg)</option></select></div>
  <div class="set2"><span>Reset swapped moves</span><button class="ghost" data-act="resetswaps" style="min-height:40px">Reset</button></div>
  <p class="sync">${syncMsg}</p>`;
 }

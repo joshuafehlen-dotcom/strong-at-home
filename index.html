@@ -228,6 +228,8 @@ textarea{width:100%;min-height:80px;border:1.5px solid var(--line);border-radius
 .mw span{display:block;font-size:12px;font-weight:700;color:var(--mute)}
 .mw i{display:grid;place-items:center;width:100%;max-width:38px;aspect-ratio:1;margin:4px auto 0;border-radius:12px;font:600 13px "Inter Tight",sans-serif;font-style:normal}
 .mw .r i{border:1.5px dashed var(--line)}
+.mw.ed button{display:block;width:100%;min-height:0;padding:2px 0;border-radius:12px}.mw.ed .r i{color:var(--mute);font-size:16px}.mw.ed i{max-width:42px}
+.dl{display:grid;gap:4px;margin-top:12px}.dl div{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:8px;font-size:14px;align-items:baseline}.dl b{font-weight:600}.dl em{font-style:normal;color:var(--mute);font-size:13px}
 .set2{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:10px;align-items:center;background:var(--card);border-radius:18px;padding:10px 14px;margin-bottom:8px}
 .cal{background:var(--card);border-radius:16px;padding:14px;box-shadow:0 2px 14px rgba(31,26,27,.05)}
 .calh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
@@ -767,19 +769,23 @@ const PLANS=[
 const PM=Object.fromEntries(PLANS.map(p=>[p.id,p]));
 const LVL=['','Gentle','Moderate','Intense'];
 let planFilter=0;
+const seqOf=p=>Object.keys(p.d).map(Number).sort((a,b)=>a-b).map(k=>p.d[k]);
+function setDays(days){const p=PM[st.planId];if(!p)return;const sq=seqOf(p),old=st.plan;st.plan={};days.sort((a,b)=>a-b).forEach((d,j)=>{const x=sq[j%sq.length];st.plan[d]={w:x[0],t:(old[d]&&old[d].t)||st.prefs.time,len:x[1]}});save()}
 function applyPlan(id){const p=PM[id];if(!p)return;if(st.planId!==id)st.planStart=ymd(monOf(new Date()));st.planId=id;st.plan={};for(const k in p.d)st.plan[k]={w:p.d[k][0],t:st.prefs.time,len:p.d[k][1]};save()}
 function rPlan(){
  const cur=PM[st.planId];
- const card=p=>{const on=st.planId===p.id,ws=[...new Set(Object.values(p.d).map(x=>x[0]))],hrs=Object.values(p.d).reduce((a,x)=>a+x[1],0);
-  return `<div class="plc ${on?'on':''}"><div class="plh"><div><h3>${esc(p.n)}</h3><div class="pmeta"><span>${Object.keys(p.d).length} days a week</span><span class="lv" aria-label="${LVL[p.i]}">${[1,2,3].map(j=>`<i class="${j<=p.i?'f':''}"></i>`).join('')} ${LVL[p.i]}</span><span>${hrs>=60?Math.round(hrs/6)/10+' hr':hrs+' min'} / week</span></div></div>${on?'<span class="cur">Your plan</span>':''}</div>
+ const card=(p,ed)=>{const on=st.planId===p.id,dd=ed?Object.fromEntries(Object.entries(st.plan).map(([k,v])=>[k,[v.w,v.len]])):p.d,ws=[...new Set(Object.values(dd).map(x=>x[0]))],hrs=Object.values(dd).reduce((a,x)=>a+x[1],0);
+  return `<div class="plc ${on?'on':''}"><div class="plh"><div><h3>${esc(p.n)}</h3><div class="pmeta"><span>${Object.keys(dd).length} days a week</span><span class="lv" aria-label="${LVL[p.i]}">${[1,2,3].map(j=>`<i class="${j<=p.i?'f':''}"></i>`).join('')} ${LVL[p.i]}</span><span>${hrs>=60?Math.round(hrs/6)/10+' hr':hrs+' min'} / week</span></div></div>${on?'<span class="cur">Your plan</span>':''}</div>
   <p>${esc(p.f)}</p>
-  <div class="mw">${DAYS.map((d,i)=>{const x=p.d[i];return `<div class="${x?'':'r'}"><span>${d[0]}</span><i style="background:${x?WM[x[0]].c:'transparent'}">${x?x[1]:''}</i></div>`}).join('')}</div>
-  <div class="chips" style="margin:10px 0 12px">${ws.map(w=>`<span class="chip" style="background:${WM[w].c}">${esc(WM[w].n)}</span>`).join('')}</div>
+  ${ed?'<div class="lbl" style="margin:12px 0 6px">Your days · tap to change</div>':''}
+  <div class="mw ${ed?'ed':''}">${DAYS.map((d,i)=>{const x=dd[i],in_=`<span>${d[0]}</span><i style="background:${x?WM[x[0]].c:'transparent'}">${x?x[1]:ed?'+':''}</i>`;return ed?`<button class="${x?'':'r'}" data-act="pday" data-d="${i}" aria-pressed="${!!x}" aria-label="${DAYL[i]}${x?': '+esc(WM[x[0]].n):': rest day'}">${in_}</button>`:`<div class="${x?'':'r'}">${in_}</div>`}).join('')}</div>
+  ${ed?`<div class="dl">${DAYS.map((d,i)=>dd[i]?`<div><b>${d}</b><span>${esc(WM[dd[i][0]].n)}</span><em>${dd[i][1]} min</em></div>`:'').join('')}</div><p class="off" style="margin:8px 0 10px">Workouts fill your days in order, and repeat if you pick extra days.</p>`:''}
+  ${ed?'':`<div class="chips" style="margin:10px 0 12px">${ws.map(w=>`<span class="chip" style="background:${WM[w].c}">${esc(WM[w].n)}</span>`).join('')}</div>`}
   ${on?`<button class="ghost" data-act="noplan" style="background:none;color:var(--mute)">Stop this plan</button>`:`<button class="ghost" data-act="useplan" data-p="${p.id}">Choose this plan</button>`}</div>`};
- const list=PLANS.filter(p=>!planFilter||p.i===planFilter);
- $('v-plan').innerHTML=`<p class="hello">${cur?esc(cur.n)+' · Week '+weekNo()+' · '+PH[phaseOf(weekNo())]:goal()+' workouts a week'}</p><h1>Choose your plan</h1>
- <div class="filt" role="group" aria-label="Filter by intensity">${['All','Gentle','Moderate','Intense'].map((l,i)=>`<button data-act="pfilt" data-v="${i}" class="${planFilter===i?'on':''}">${l}</button>`).join('')}</div>
- ${list.map(card).join('')}
+ const list=PLANS.filter(p=>p!==cur&&(!planFilter||p.i===planFilter));
+ $('v-plan').innerHTML=`<p class="hello">${cur?esc(cur.n)+' · Week '+weekNo()+' · '+PH[phaseOf(weekNo())]:goal()+' workouts a week'}</p><h1>${cur?'Your plan':'Choose your plan'}</h1>
+ ${cur?`${card(cur,1)}<div class="sec">Other plans</div>`:''}
+ <div class="filt" role="group" aria-label="Filter by intensity">${['All','Gentle','Moderate','Intense'].map((l,i)=>`<button data-act="pfilt" data-v="${i}" class="${planFilter===i?'on':''}">${l}</button>`).join('')}</div>${list.map(p=>card(p)).join('')}
  <p class="off" style="text-align:center">Switch plans any time. Your history and weights stay. You can still pick 30 or 60 minutes on the day.</p>
  <div class="sec">Settings</div>
  <div class="set2"><span>Workout time</span><input type="time" data-pref="time" value="${esc(st.prefs.time)}" aria-label="Workout time" style="width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px;padding:0 10px"></div>
@@ -845,7 +851,7 @@ document.addEventListener('click',ev=>{
  else if(a==='useplan'){applyPlan(d.p);rPlan();window.scrollTo(0,0);toast('Plan set. Your week is ready.')}
  else if(a==='noplan'){if(confirmTwice(b,'Tap again to stop this plan')){st.planId='';st.planStart='';st.plan={};save();rPlan()}}
  else if(a==='pfilt'){planFilter=+d.v;rPlan()}
- else if(a==='dayt'){const i=d.d;if(st.plan[i])delete st.plan[i];else st.plan[i]={w:W[Object.keys(st.plan).length%W.length].id,t:'07:00',len:st.prefs.len};save();rPlan()}
+ else if(a==='pday'){const i=+d.d,ds=Object.keys(st.plan).map(Number),nx=ds.includes(i)?ds.filter(x=>x!==i):ds.concat(i);if(!nx.length){toast('Keep at least one workout day');return}setDays(nx);rPlan()}
  else if(a==='plen'){st.plan[d.d].len=+d.v;save();rPlan()}
  else if(a==='resetswaps'){st.swaps={};save();toast('Moves reset to the originals')}
  else if(a==='cal'){calOff+=+d.v;rProgress()}

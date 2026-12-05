@@ -507,7 +507,7 @@ const XI='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
 /* ---------- state & storage ---------- */
 const KEY='strong-at-home-v1';
-const DEF=()=>({wv:3,updated:0,planId:'',planStart:'',prefs:{len:30,unit:'lb',rest:60,time:'07:00'},plan:{},swaps:{},last:{},hist:[]});
+const DEF=()=>({wv:3,updated:0,planId:'',planStart:'',bw:[],bwSkip:'',prefs:{len:30,unit:'lb',rest:60,time:'07:00'},plan:{},swaps:{},last:{},hist:[]});
 function norm(s){
  const d=DEF();if(!s||typeof s!=='object')return d;
  const o={wv:3,updated:+s.updated||0,planId:typeof s.planId==='string'?s.planId:'',prefs:Object.assign(d.prefs,s.prefs||{}),plan:{},swaps:{},last:{},hist:[]};
@@ -517,6 +517,7 @@ function norm(s){
  if(!o.planId)o.plan={};
  if(s.wv===3)for(const k in (s.swaps||{}))if(M[s.swaps[k]])o.swaps[k]=s.swaps[k];
  for(const k in (s.last||{}))if(M[k])o.last[k]=String(s.last[k]).slice(0,8);
+ const okD=x=>/^\d{4}-\d\d-\d\d$/.test(x);o.bw=Array.isArray(s.bw)?s.bw.filter(e=>e&&okD(e.d)&&+e.v>0&&(e.u==='lb'||e.u==='kg')).map(e=>({d:e.d,v:+e.v,u:e.u})).slice(-520):[];o.bwSkip=okD(s.bwSkip)?s.bwSkip:'';
  if(Array.isArray(s.hist))o.hist=s.hist.filter(h=>h&&WM[h.w]&&/^\d{4}-\d\d-\d\d$/.test(h.d)).slice(-300);
  if(![0,45,60,90].includes(+o.prefs.rest))o.prefs.rest=60;
  o.prefs.len=o.prefs.len==60?60:30;o.prefs.demos=o.prefs.demos===true;if(!/^\d\d:\d\d$/.test(o.prefs.time||''))o.prefs.time='07:00';o.prefs.unit=o.prefs.unit==='kg'?'kg':'lb';
@@ -625,6 +626,50 @@ function rDetail(){
 
 /* ---------- Swap sheet ---------- */
 let swapCtx=null;
+/* ---------- Body weight ---------- */
+const toU=(v,u)=>u===st.prefs.unit?v:(st.prefs.unit==='kg'?v*.45359237:v/.45359237);
+const r1=x=>Math.round(x*10)/10;
+const fmtD=k=>pd(k).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const needWeigh=()=>{const m=monOf(new Date()),k=ymd(m);return weekCount(m)===0&&st.bwSkip!==k&&!st.bw.some(e=>e.d>=k)};
+let weighCb=null;
+function openWeigh(cb){weighCb=cb||null;const last=st.bw[st.bw.length-1],u=st.prefs.unit;
+ $('sheetp').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><h3>${cb?'New week, quick check-in':'Log your weight'}</h3><button class="ib" data-act="closesheet" aria-label="Close">${XI}</button></div>
+ <p class="off" style="margin:2px 0 14px">${cb?'It’s your first workout this week. What do you weigh today? It goes on your Progress chart.':'It goes on your Progress chart.'}</p>
+ <label class="bwf"><input id="bwin" type="text" inputmode="decimal" autocomplete="off" placeholder="${last?r1(toU(last.v,last.u)):'0'}" aria-label="Body weight in ${u}"><span>${u}</span></label>
+ ${last?`<p class="off" style="margin:8px 0 0;text-align:center">Last time: ${r1(toU(last.v,last.u))} ${u} on ${fmtD(last.d)}</p>`:''}
+ <button class="pri" data-act="bwsave" style="margin-top:16px">${cb?'Save and start':'Save'}</button>
+ ${cb?'<button class="ghost" data-act="bwskip" style="margin-top:8px;background:none;box-shadow:none;color:var(--mute)">Skip this week</button>':''}`;
+ $('sheet').classList.add('on');setTimeout(()=>{const i=$('bwin');if(i)i.focus()},300)}
+function saveWeigh(){const v=parseFloat(String($('bwin').value).replace(',','.')),u=st.prefs.unit,[lo,hi]=u==='kg'?[25,320]:[55,700];
+ if(!(v>=lo&&v<=hi)){toast(`Enter your weight in ${u}`);return}
+ const td=ymd(new Date());st.bw=st.bw.filter(e=>e.d!==td);st.bw.push({d:td,v:r1(v),u});st.bw.sort((x,y)=>x.d<y.d?-1:1);save();
+ $('sheet').classList.remove('on');const cb=weighCb;weighCb=null;if(cb)cb();else{rProgress();toast('Weight saved')}}
+function bwCard(){
+ const u=st.prefs.unit,pts=st.bw.map(e=>({d:e.d,v:r1(toU(e.v,e.u))}));
+ const btn=`<button class="ghost" data-act="bwlog" style="margin-top:12px">Log weight</button>`;
+ if(!pts.length)return `<div class="bwc"><p class="off" style="margin:0">At your first workout each week you’ll be asked for your weight. Your trend shows up here.</p>${btn}</div>`;
+ const last=pts[pts.length-1],first=pts[0],diff=r1(last.v-first.v);
+ const hero=`<div class="bwh"><b class="num">${last.v}<small>${u}</small></b><span>${pts.length>1?`${diff>0?'+':diff<0?'−':'±'}${Math.abs(diff)} ${u} since ${fmtD(first.d)}`:`First weigh-in · ${fmtD(last.d)}`}</span></div>`;
+ const W=320,H=150,L=36,R=12,T=12,B=24,t=k=>pd(k).getTime(),t0=t(first.d),t1=t(last.d);
+ const vs=pts.map(q=>q.v),mn=Math.min(...vs),mx=Math.max(...vs),step=mx-mn>12?5:mx-mn>4?2:1;
+ const lo=Math.floor((mn-step*.5)/step)*step,hi=Math.ceil((mx+step*.5)/step)*step;
+ const X=k=>t1===t0?(L+W-R)/2:L+(t(k)-t0)/(t1-t0)*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+ const ticks=[lo,(lo+hi)/2,hi];
+ const grid=ticks.map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="g"/><text x="${L-6}" y="${(Y(v)+3.5).toFixed(1)}" text-anchor="end">${r1(v)}</text>`).join('');
+ const xl=`<text x="${L}" y="${H-6}">${fmtD(first.d)}</text>${pts.length>1?`<text x="${W-R}" y="${H-6}" text-anchor="end">${fmtD(last.d)}</text>`:''}`;
+ const line=pts.length>1?`<path d="${pts.map((q,i)=>(i?'L':'M')+X(q.d).toFixed(1)+' '+Y(q.v).toFixed(1)).join('')}" class="ln"/>`:'';
+ const dots=pts.map((q,i)=>`<circle cx="${X(q.d).toFixed(1)}" cy="${Y(q.v).toFixed(1)}" r="${i===pts.length-1?5:4}" class="dt${i===pts.length-1?' last':''}"/>`).join('');
+ const data=esc(JSON.stringify(pts.map(q=>[+(X(q.d)/W*100).toFixed(2),+(Y(q.v)/H*100).toFixed(2),q.v+' '+u,fmtD(q.d)])));
+ const rows=pts.slice().reverse().map((q,i,a)=>{const pv=a[i+1],dd=pv?r1(q.v-pv.v):null;return `<div><span>${pd(q.d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'})}</span><b>${q.v} ${u}</b><em>${dd==null?'':dd>0?'+'+dd:dd<0?'−'+Math.abs(dd):'±0'}</em></div>`}).join('');
+ return `<div class="bwc">${hero}
+ <div class="bwplot" data-pts="${data}" role="img" aria-label="Body weight over time, latest ${last.v} ${u}"><svg viewBox="0 0 ${W} ${H}">${grid}${xl}${line}<line class="bwx" y1="${T}" y2="${H-B}" x1="0" x2="0" style="display:none"/>${dots}</svg><div class="bwtip" hidden></div></div>
+ <details class="bwl"><summary>All weigh-ins (${pts.length})</summary>${rows}</details>${btn}</div>`;
+}
+function bwHover(e){const pl=e.target.closest&&e.target.closest('.bwplot');document.querySelectorAll('.bwplot').forEach(x=>{if(x!==pl){const t=x.querySelector('.bwtip');if(t)t.hidden=true;const l=x.querySelector('.bwx');if(l)l.style.display='none'}});if(!pl)return;
+ const r=pl.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*100,P=JSON.parse(pl.dataset.pts);let n=P[0];P.forEach(q=>{if(Math.abs(q[0]-px)<Math.abs(n[0]-px))n=q});
+ const tip=pl.querySelector('.bwtip'),ln=pl.querySelector('.bwx'),xx=n[0]*3.2;ln.setAttribute('x1',xx);ln.setAttribute('x2',xx);ln.style.display='';
+ tip.hidden=false;tip.innerHTML=`<b>${n[2]}</b><span>${n[3]}</span>`;tip.style.left=Math.min(Math.max(n[0],14),86)+'%';tip.style.top=n[1]+'%'}
+document.addEventListener('pointermove',bwHover);document.addEventListener('pointerdown',bwHover);
 function openSwap(c){
  swapCtx=c;const wid=c.wid,cur=c.cur||slot(wid,c.key,c.def),opts=[c.def,...M[c.def][3]];
  $('sheetp').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><h3>Choose a move</h3><button class="ib" data-act="closesheet" aria-label="Close">${XI}</button></div><p class="off" style="margin:0">Your pick is remembered for this workout.</p>`+
@@ -814,6 +859,7 @@ function rProgress(){
  $('v-progress').innerHTML=`<p class="hello">Look how far you’ve come</p><h1>Progress</h1>
  <div class="row2" style="margin-top:0"><div class="stat"><span>Workouts</span><b>${st.hist.length}</b><span>all time</span></div><div class="stat"><span>Week streak</span><b>${streak()}</b><span>goal: ${g||'–'} a week</span></div>
  <div class="stat"><span>This month</span><b>${st.hist.filter(h=>h.d.slice(0,7)===td.slice(0,7)).length}</b><span>workouts</span></div><div class="stat"><span>Minutes</span><b>${st.hist.filter(h=>h.d.slice(0,7)===td.slice(0,7)).reduce((a,h)=>a+(+h.min||0),0)}</b><span>this month</span></div></div>
+ <div class="sec">Body weight</div>${bwCard()}
  <div class="sec">Calendar</div><div class="cal"><div class="calh"><button class="ib" data-act="cal" data-v="-1" aria-label="Previous month">${BACK}</button><b>${mStart.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button class="ib" data-act="cal" data-v="1" aria-label="Next month" style="transform:scaleX(-1)">${BACK}</button></div><div class="calg">${cal}</div><p class="off" style="margin:8px 0 0;text-align:center">${inMonth.length} workout${inMonth.length===1?'':'s'} this month</p></div>
  <div class="sec">Last 8 weeks</div><div class="bars">${bars}</div>
  <div class="sec">Strength</div>${pbs.length?pbs.map(k=>`<div class="pb"><b>${esc(M[k][0])}</b><span>Best ${esc(best[k].b)} · last ${esc(best[k].l)} ${st.prefs.unit}</span></div>`).join(''):'<div class="empty">Log a weight during a workout and your best lifts show up here.</div>'}
@@ -830,7 +876,7 @@ document.addEventListener('click',ev=>{
  else if(a==='closedetail')closeDetail();
  else if(a==='tlen'){todayLen=+d.v;rToday()}
  else if(a==='dlen'){detLen=+d.v;rDetail()}
- else if(a==='start'){if(sesDraft()&&!held(b))return;startSes(d.w,d.len)}
+ else if(a==='start'){if(sesDraft()&&!held(b))return;if(needWeigh()){openWeigh(()=>startSes(d.w,d.len));return}startSes(d.w,d.len)}
  else if(a==='resume'){ses=sesDraft();if(ses)openSes()}
  else if(a==='discard'){try{localStorage.removeItem(SK)}catch(e){}rToday()}
  else if(a==='swap'){const c={wid:detW||ses.wid,key:d.key,def:d.def};if(d.from==='sess'){const it=ses.items[ses.page];c.it=it;if(d.row!=null){c.row=+d.row;c.cur=it.rows[c.row].m}else{c.mi=+d.mi;c.cur=it.moves[c.mi].m}}openSwap(c)}
@@ -840,7 +886,10 @@ document.addEventListener('click',ev=>{
  else if(a==='sstyle'){shareStyle=d.v;drawShare()}
  else if(a==='scopy')copyShare();
  else if(a==='demo'){shown.has(d.k)?shown.delete(d.k):shown.add(d.k);if(swapCtx&&$('sheet').classList.contains('on'))openSwap(swapCtx);else renderAll()}
- else if(a==='closesheet'){$('sheet').classList.remove('on');swapCtx=null}
+ else if(a==='closesheet'){$('sheet').classList.remove('on');swapCtx=null;weighCb=null}
+ else if(a==='bwsave')saveWeigh();
+ else if(a==='bwskip'){st.bwSkip=ymd(monOf(new Date()));save();$('sheet').classList.remove('on');const cb=weighCb;weighCb=null;if(cb)cb()}
+ else if(a==='bwlog')openWeigh();
  else if(a==='row'){const r=ses.items[ses.page].rows[+d.i];r.done=!r.done;saveSes();rSess()}
  else if(a==='set'){const it=ses.items[ses.page],r=+d.r,l=it.moves[+d.mi].log[r];l.done=!l.done;saveSes();rSess();const rd=it.moves.every(x=>x.log[r].done);if(l.done&&rd&&r<it.rounds-1)restStart();else if(!l.done||!rd){clearInterval(restT);$('toast').classList.remove('on')}}
  else if(a==='rest'){clearInterval(restT);$('toast').classList.remove('on')}
@@ -986,6 +1035,20 @@ button{transition:transform .12s ease}
 .ppill>*+*{border-left-color:rgba(43,111,207,.18)}
 .sess .pg{background:rgba(255,255,255,.5)}
 
+/* body weight */
+.bwc{background:linear-gradient(160deg,rgba(255,255,255,.66),rgba(255,255,255,.38));-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--edge),var(--lift);border-radius:22px;padding:16px}
+.bwh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}.bwh b{font-size:34px}.bwh small{font-size:15px;color:var(--mute);margin-left:4px;font-weight:500}.bwh>span{font-size:13px;color:var(--mute);font-weight:500}
+.bwplot{position:relative;margin-top:10px;touch-action:pan-y}.bwplot svg{display:block;width:100%;height:auto;overflow:visible}
+.bwplot text{font:500 9.5px Inter,sans-serif;fill:#8a807e}.bwplot .g{stroke:rgba(31,26,27,.08);stroke-width:1}
+.bwplot .ln{fill:none;stroke:var(--rose);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.bwplot .dt{fill:var(--rose);stroke:#fff;stroke-width:2}.bwplot .dt.last{fill:var(--rose)}
+.bwplot .bwx{stroke:rgba(31,26,27,.25);stroke-width:1;stroke-dasharray:3 3}
+.bwtip{position:absolute;transform:translate(-50%,calc(-100% - 12px));background:rgba(31,26,27,.82);color:#fff;border-radius:12px;padding:6px 10px;font-size:13px;line-height:1.25;text-align:center;white-space:nowrap;pointer-events:none;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}.bwtip b{display:block;font-weight:600}.bwtip span{opacity:.75;font-size:12px}
+.bwl{margin-top:10px;font-size:14px}.bwl summary{cursor:pointer;color:var(--mute);font-weight:600;padding:6px 0;list-style:none}.bwl summary::-webkit-details-marker{display:none}.bwl summary::after{content:" ›"}.bwl[open] summary::after{content:" ⌄"}
+.bwl div{display:grid;grid-template-columns:minmax(0,1fr) auto 52px;gap:10px;padding:7px 0;border-top:1px solid rgba(31,26,27,.06)}.bwl em{font-style:normal;color:var(--mute);text-align:right}
+.bwf{display:flex;align-items:baseline;justify-content:center;gap:8px;background:linear-gradient(160deg,rgba(236,243,253,.95),rgba(214,229,250,.7));border-radius:22px;padding:10px 16px;box-shadow:inset 0 1px 0 #fff}
+.bwf:focus-within{box-shadow:inset 0 1px 0 #fff,0 0 0 2px var(--lil)}.bwf input:focus-visible{outline:none}
+.bwf input{border:0;background:transparent;font:500 48px/1.1 "Inter Tight",sans-serif;letter-spacing:-.02em;width:4.2em;text-align:right;color:var(--ink);padding:0}.bwf input::placeholder{color:#9db5d6}.bwf span{font-size:18px;color:var(--mute);font-weight:600}
 /* hold-to-confirm fill reads on glass */
 button.holding::after{background:rgba(110,36,51,.28)}
 

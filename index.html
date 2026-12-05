@@ -64,6 +64,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .note button{background:var(--card);padding:0 16px;font-weight:700}
 .pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .pick button{padding:0 14px;font-weight:700;background:var(--bg)}
+.wkn{font-size:13px;color:var(--mute);background:var(--card);border-radius:12px;padding:8px 12px;margin:-4px 0 12px}.wkn b{color:var(--ink)}.hero .wkn{background:var(--bg)}
 .sec{font:600 11px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--rose);margin:26px 0 12px}
 </style>
 <main class="wrap">
@@ -458,7 +459,21 @@ const W=[
  {id:'core',g:'Core',n:'Core & Abs',f:'Deep core, obliques and lower abs in mat circuits',c:'#dce6e0',b:[[CI,[3,4],[['dbg','10 / side'],['cru','15'],['spk','20 sec / side']]],[CI,[2,3],[['rt','20'],['lgr','12'],['st','20']]],[CI,[0,3],[['bcy','20'],['fl','30'],['pl','45 sec']]]]}
 ];
 const LET='ABCDEF';
-const blocksFor=(w,len)=>w.b.map((x,bi)=>({bi,kind:x[0],rounds:len==60?x[1][1]:x[1][0],moves:x[2].map((y,mi)=>({key:'b'+bi+'m'+mi,def:y[0],reps:y[1],lab:LET[bi]+(mi+1)}))})).filter(b=>b.rounds>0);
+/* Plans run in 4-week cycles: base, build (+reps), peak (+more reps), lighter (one round fewer).
+   On even weeks each move rotates to an alternate that uses the workout's equipment. */
+const PH=['Base week','Build week','Peak week','Lighter week'];
+const PHN=['the standard reps','a few more reps','the most reps of the cycle','one round fewer to recover'];
+const HOLD=new Set(['pl','spk']),FAST=new Set(['jj','sj','mh','hk','mc','stt','skt','fl','st','bcy']),UNI=new Set(['rl','spl','su','sk','sld','dk','bdk','lw','sar','bss','cr','skt','bd','dbg','bcy','st','rr','spk','ws','qs','hs']);
+const phaseOf=wk=>(wk-1)%4;
+const bump=(r,ph)=>{if(ph!==1&&ph!==2)return r;const m=String(r).match(/^(\d+)(.*)$/);if(!m)return r;const n=+m[1],u=/sec/.test(m[2])||n>=30?5:n>=10?2:1;return Math.max(n+u*ph,Math.round(n*(1+.15*ph)/u)*u)+m[2]};
+const altFor=(w,def,reps,used)=>{const eq=eqOf(w),hold=/sec/.test(reps),uni=/\//.test(reps);
+ return M[def][3].find(a=>M[a][1].split('').every(c=>eq.includes(c))&&!used.has(a)&&HOLD.has(a)===hold&&UNI.has(a)===uni&&FAST.has(a)===FAST.has(def))||def};
+const blocksFor=(w,len,wk=1)=>{const ph=phaseOf(wk),used=new Set(wMoves(w).map(x=>x.def));
+ return w.b.map((x,bi)=>{const r=len==60?x[1][1]:x[1][0];
+  return {bi,kind:x[0],rounds:r&&ph===3?Math.max(2,r-1):r,moves:x[2].map((y,mi)=>{let def=y[0];if(wk%2===0){def=altFor(w,y[0],y[1],used);used.add(def)}
+   return {key:'b'+bi+'m'+mi,def,reps:bump(y[1],ph),lab:LET[bi]+(mi+1)}})}}).filter(b=>b.rounds>0)};
+const weekNo=()=>{if(!st.planId||!st.planStart)return 1;const a=new Date(st.planStart+'T00:00:00'),b=monOf(new Date());return Math.max(1,Math.round((b-a)/6048e5)+1)};
+const wkNote=wk=>`${PH[phaseOf(wk)]}: ${PHN[phaseOf(wk)]}${wk%2===0?', plus some new moves':''}`;
 const wMoves=w=>w.b.flatMap((x,bi)=>x[2].map((y,mi)=>({key:'b'+bi+'m'+mi,def:y[0],reps:y[1]})));
 const WM=Object.fromEntries(W.map(w=>[w.id,w]));
 const WARM=[['jj','30'],['ac','10 each way'],['bs','15'],['iw','5'],['ws','3 / side']];
@@ -488,12 +503,13 @@ const XI='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
 /* ---------- state & storage ---------- */
 const KEY='strong-at-home-v1';
-const DEF=()=>({wv:3,updated:0,planId:'',prefs:{len:30,unit:'lb',rest:60,time:'07:00'},plan:{},swaps:{},last:{},hist:[]});
+const DEF=()=>({wv:3,updated:0,planId:'',planStart:'',prefs:{len:30,unit:'lb',rest:60,time:'07:00'},plan:{},swaps:{},last:{},hist:[]});
 function norm(s){
  const d=DEF();if(!s||typeof s!=='object')return d;
  const o={wv:3,updated:+s.updated||0,planId:typeof s.planId==='string'?s.planId:'',prefs:Object.assign(d.prefs,s.prefs||{}),plan:{},swaps:{},last:{},hist:[]};
  const pl=s.plan&&typeof s.plan==='object'?s.plan:d.plan;
  for(const k in pl){const p=pl[k];if(/^[0-6]$/.test(k)&&p&&WM[p.w])o.plan[k]={w:p.w,t:/^\d\d:\d\d$/.test(p.t)?p.t:'07:00',len:p.len==60?60:30}}
+ o.planStart=o.planId?(/^\d{4}-\d\d-\d\d$/.test(s.planStart)?s.planStart:ymd(monOf(new Date()))):'';
  if(!o.planId)o.plan={};
  if(s.wv===3)for(const k in (s.swaps||{}))if(M[s.swaps[k]])o.swaps[k]=s.swaps[k];
  for(const k in (s.last||{}))if(M[k])o.last[k]=String(s.last[k]).slice(0,8);
@@ -549,8 +565,8 @@ function rToday(){
  let card='';const doneToday=st.hist.filter(x=>x.d===td);
  if(p){
   const w=WM[p.w],len=todayLen||p.len||st.prefs.len;
-  card=`<div class="hero"><div class="art" style="background:${w.c}">${wMoves(w).slice(0,3).map(x=>fig(slot(w.id,x.key,x.def))).join('')}</div><div class="body">
-  <span class="tag">${doneToday.length?'Done today · nice work':'Today'+(p.t?' · '+t12(p.t):'')}</span><h2>${esc(w.n)}</h2><p class="meta">${esc(w.f)}</p>
+  card=`<div class="hero"><div class="art" style="background:${w.c}">${blocksFor(w,30,weekNo()).flatMap(b=>b.moves).slice(0,3).map(x=>fig(slot(w.id,x.key,x.def))).join('')}</div><div class="body">
+  <span class="tag">${doneToday.length?'Done today · nice work':'Today · Week '+weekNo()+(p.t?' · '+t12(p.t):'')}</span><h2>${esc(w.n)}</h2><p class="meta">${esc(w.f)}</p><div class="wkn">${wkNote(weekNo())}</div>
   <div class="chips">${eqOf(w).map(e=>`<span class="chip">${EQ[e]}</span>`).join('')}</div>
   <div class="seg" role="group" aria-label="Workout length"><button data-act="tlen" data-v="30" class="${len==30?'on':''}">30 min</button><button data-act="tlen" data-v="60" class="${len==60?'on':''}">60 min</button></div>
   <button class="pri" data-act="start" data-w="${w.id}" data-len="${len}">${doneToday.length?'Do it again':'Start workout'}</button>
@@ -589,14 +605,14 @@ function openDetail(wid,len){detW=wid;detLen=+len||(Object.values(st.plan).find(
 function closeDetail(){detW=null;$('detail').classList.remove('on');if(!ses)document.body.style.overflow='';renderAll()}
 function rDetail(){
  const w=WM[detW];if(!w)return;
- const bl=blocksFor(w,detLen),nm=bl.reduce((a,b)=>a+b.moves.length,0);
+ const wk=weekNo(),bl=blocksFor(w,detLen,wk),nm=bl.reduce((a,b)=>a+b.moves.length,0);
  const row=(key,def,reps,lab)=>{const m=slot(w.id,key,def);return `<div class="mv"><div><b>${lab?`<em class="lab">${lab}</em>`:''}${esc(M[m][0])}</b><span>${esc(repsTxt(reps))}</span></div>${demoBtn('d'+key)}${M[def][3].length?`<button class="sw" data-act="swap" data-key="${key}" data-def="${def}" data-from="detail" aria-label="Swap ${esc(M[m][0])}">${SWAPI}</button>`:'<span></span>'}${panel('d'+key,m,w.c)}</div>`};
  $('detail').innerHTML=`<div class="top"><button class="ib" data-act="closedetail" aria-label="Back">${BACK}</button><div class="tt">${esc(w.n)}</div><span style="width:44px"></span></div>
  <div class="wrap" style="padding-bottom:10px"><div class="dhero" style="background:${w.c}"><div class="art">${bl.flatMap(b=>b.moves).slice(0,3).map(x=>fig(slot(w.id,x.key,x.def))).join('')}</div></div>
  <h1 style="font-size:32px">${esc(w.n)}</h1><p class="meta">${esc(w.f)}</p>
  <div class="chips">${eqOf(w).map(e=>`<span class="chip" style="background:var(--card)">${EQ[e]}</span>`).join('')}</div>
  <div class="seg" style="background:var(--card)"><button data-act="dlen" data-v="30" class="${detLen==30?'on':''}" style="${detLen==30?'background:var(--rose2)':''}">30 min</button><button data-act="dlen" data-v="60" class="${detLen==60?'on':''}" style="${detLen==60?'background:var(--rose2)':''}">60 min</button></div>
- <p class="off">${bl.length} blocks · ${nm} moves${detLen==60?' · extra rounds and a bonus block':''}</p>
+ <p class="off">${bl.length} blocks · ${nm} moves${detLen==60?' · extra rounds and a bonus block':''}</p>${st.planId?`<div class="wkn"><b>Week ${wk}</b> · ${wkNote(wk)}</div>`:''}
  <div class="lbl">Warm-up</div>${WARM.map((x,i)=>row('w'+i,x[0],x[1])).join('')}
  ${bl.map(b=>`<div class="bh"><span class="bl2">${LET[b.bi]}</span><b>${b.kind}</b><span>${b.rounds} rounds</span></div>${b.moves.map(x=>row(x.key,x.def,x.reps,x.lab)).join('')}`).join('')}
  <div class="lbl">Cool-down</div>${COOL.map((x,i)=>row('c'+i,x[0],x[1])).join('')}
@@ -626,9 +642,9 @@ function saveSes(){try{ses?localStorage.setItem(SK,JSON.stringify(ses)):localSto
 function startSes(wid,len){
  const w=WM[wid];len=+len===60?60:30;const items=[];
  items.push({t:'list',title:'Warm-up',rows:WARM.map((x,i)=>({key:'w'+i,def:x[0],m:slot(wid,'w'+i,x[0]),reps:x[1],done:false}))});
- blocksFor(w,len).forEach(b=>items.push({t:'block',bi:b.bi,kind:b.kind,rounds:b.rounds,moves:b.moves.map(x=>({...x,m:slot(wid,x.key,x.def),log:Array.from({length:b.rounds},()=>({w:'',done:false}))}))}));
+ const wk=weekNo();blocksFor(w,len,wk).forEach(b=>items.push({t:'block',bi:b.bi,kind:b.kind,rounds:b.rounds,moves:b.moves.map(x=>({...x,m:slot(wid,x.key,x.def),log:Array.from({length:b.rounds},()=>({w:'',done:false}))}))}));
  items.push({t:'list',title:'Cool-down',rows:COOL.map((x,i)=>({key:'c'+i,def:x[0],m:slot(wid,'c'+i,x[0]),reps:x[1],done:false}))});
- ses={wid,len,start:Date.now(),page:0,step:0,items,feel:'',note:''};saveSes();openSes();
+ ses={wid,len,wk,start:Date.now(),page:0,step:0,items,feel:'',note:''};saveSes();openSes();
 }
 function openSes(){detW=null;$('detail').classList.remove('on');$('sess').classList.add('on');document.body.style.overflow='hidden';document.body.classList.add('in-ses');rSess();clearInterval(clkT);clkT=setInterval(tickClk,1000)}
 function closeSes(){clearInterval(clkT);ses=null;saveSes();$('sess').classList.remove('on');document.body.style.overflow='';document.body.classList.remove('in-ses');$('toast').classList.remove('on');renderAll()}
@@ -751,7 +767,7 @@ const PLANS=[
 const PM=Object.fromEntries(PLANS.map(p=>[p.id,p]));
 const LVL=['','Gentle','Moderate','Intense'];
 let planFilter=0;
-function applyPlan(id){const p=PM[id];if(!p)return;st.planId=id;st.plan={};for(const k in p.d)st.plan[k]={w:p.d[k][0],t:st.prefs.time,len:p.d[k][1]};save()}
+function applyPlan(id){const p=PM[id];if(!p)return;if(st.planId!==id)st.planStart=ymd(monOf(new Date()));st.planId=id;st.plan={};for(const k in p.d)st.plan[k]={w:p.d[k][0],t:st.prefs.time,len:p.d[k][1]};save()}
 function rPlan(){
  const cur=PM[st.planId];
  const card=p=>{const on=st.planId===p.id,ws=[...new Set(Object.values(p.d).map(x=>x[0]))],hrs=Object.values(p.d).reduce((a,x)=>a+x[1],0);
@@ -761,7 +777,7 @@ function rPlan(){
   <div class="chips" style="margin:10px 0 12px">${ws.map(w=>`<span class="chip" style="background:${WM[w].c}">${esc(WM[w].n)}</span>`).join('')}</div>
   ${on?`<button class="ghost" data-act="noplan" style="background:none;color:var(--mute)">Stop this plan</button>`:`<button class="ghost" data-act="useplan" data-p="${p.id}">Choose this plan</button>`}</div>`};
  const list=PLANS.filter(p=>!planFilter||p.i===planFilter);
- $('v-plan').innerHTML=`<p class="hello">${cur?esc(cur.n)+' · '+Object.keys(cur.d).length+' days a week':goal()+' workouts a week'}</p><h1>Choose your plan</h1>
+ $('v-plan').innerHTML=`<p class="hello">${cur?esc(cur.n)+' · Week '+weekNo()+' · '+PH[phaseOf(weekNo())]:goal()+' workouts a week'}</p><h1>Choose your plan</h1>
  <div class="filt" role="group" aria-label="Filter by intensity">${['All','Gentle','Moderate','Intense'].map((l,i)=>`<button data-act="pfilt" data-v="${i}" class="${planFilter===i?'on':''}">${l}</button>`).join('')}</div>
  ${list.map(card).join('')}
  <p class="off" style="text-align:center">Switch plans any time. Your history and weights stay. You can still pick 30 or 60 minutes on the day.</p>
@@ -827,7 +843,7 @@ document.addEventListener('click',ev=>{
  else if(a==='feel'){ses.feel=d.v;saveSes();rSess()}
  else if(a==='save')saveWorkout();
  else if(a==='useplan'){applyPlan(d.p);rPlan();window.scrollTo(0,0);toast('Plan set. Your week is ready.')}
- else if(a==='noplan'){if(confirmTwice(b,'Tap again to stop this plan')){st.planId='';st.plan={};save();rPlan()}}
+ else if(a==='noplan'){if(confirmTwice(b,'Tap again to stop this plan')){st.planId='';st.planStart='';st.plan={};save();rPlan()}}
  else if(a==='pfilt'){planFilter=+d.v;rPlan()}
  else if(a==='dayt'){const i=d.d;if(st.plan[i])delete st.plan[i];else st.plan[i]={w:W[Object.keys(st.plan).length%W.length].id,t:'07:00',len:st.prefs.len};save();rPlan()}
  else if(a==='plen'){st.plan[d.d].len=+d.v;save();rPlan()}

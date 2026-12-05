@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Strong at Home</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -23,6 +23,7 @@
    LAYOUT: phone-first single column, bottom tab bar, full-screen workout player */
 :root{color-scheme:light;--bg:#f3efeb;--card:#fff;--ink:#1f1a1b;--mute:#776e6c;--line:#e6dfda;--rose:#6e2433;--rose2:#efe3e2;--lil:#2b6fcf;--lil2:#e5eefa}
 *{box-sizing:border-box;min-width:0}
+html,body{touch-action:pan-x pan-y}button,a,input,select,label{touch-action:manipulation}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 h1,h2,h3,.num{font-family:"Inter Tight",system-ui,sans-serif;font-weight:500;letter-spacing:-.02em;line-height:1.1;margin:0;text-wrap:balance}
 button,select,input,textarea{font:inherit;color:inherit}
@@ -882,6 +883,10 @@ function anim(ts){
   document.querySelectorAll('svg.fig[data-m]').forEach(sv=>{if(sv.getClientRects().length)sv.innerHTML=figSVG(sv.dataset.m,k)})}
  requestAnimationFrame(anim);
 }
+/* no pinch or double-tap zoom: iPhone ignores the viewport setting, so block its gesture events too */
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+let lastTouch=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTouch<300&&!e.target.closest('button,a,input,select,textarea,label'))e.preventDefault();lastTouch=n},{passive:false});
 renderAll();requestAnimationFrame(anim);initSync();
 }
 </script>

@@ -167,7 +167,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 textarea{width:100%;min-height:80px;border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;background:var(--card);font-size:16px;resize:vertical}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:var(--ink);color:#fff;border-radius:999px;padding:10px 18px;font-weight:700;z-index:9;display:none;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(58,38,48,.25)}
 .toast.on{display:flex}
-.in-ses .toast{bottom:calc(98px + env(safe-area-inset-bottom))}
+.in-ses .toast{bottom:auto;top:calc(72px + env(safe-area-inset-top));font-size:18px;padding:12px 20px}
+/* one-move-per-screen player */
+#sess.on.play{display:flex;flex-direction:column;overflow:hidden}
+.play .pw{flex:1;display:flex;flex-direction:column;width:100%;min-height:0;padding-top:6px;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.pfig{flex:1;min-height:110px;border-radius:28px;position:relative;margin:0 0 14px}.pfig svg{position:absolute;inset:6% 0;width:100%;height:88%}
+.pst{font:700 13px Outfit,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.pname{font-size:clamp(28px,8vw,38px);margin:4px 0 6px}
+.preps{font:700 clamp(48px,16vw,76px)/1 Outfit,sans-serif;color:var(--rose)}.preps.tx{font-size:clamp(30px,9vw,44px)}.preps small{font-size:20px;color:var(--mute);margin-left:8px;font-weight:600}
+.pcue{color:var(--mute);margin:8px 0 0;font-size:15px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pex{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}.pex .lt{font-size:14px;color:var(--lil);font-weight:700}
+.pnext{font-size:14px;color:var(--mute);margin:12px 0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pnext b{color:var(--ink)}
+.pbtns{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}.pbtns .back{background:var(--card);padding:0 22px;font-weight:700;min-height:64px}.pbtns .pri{min-height:64px;font-size:21px}
+@media (max-height:640px){.pname{font-size:26px}.preps{font-size:48px}.pcue{-webkit-line-clamp:1}.pbtns .pri,.pbtns .back{min-height:56px}}
 .toast button{color:#fff;background:rgba(255,255,255,.18);padding:0 14px;min-height:36px}
 </style>
 <div class="ov sess" id="sess" role="dialog" aria-label="Workout in progress"></div>
@@ -609,32 +621,36 @@ function startSes(wid,len){
  items.push({t:'list',title:'Warm-up',rows:WARM.map((x,i)=>({key:'w'+i,def:x[0],m:slot(wid,'w'+i,x[0]),reps:x[1],done:false}))});
  blocksFor(w,len).forEach(b=>items.push({t:'block',bi:b.bi,kind:b.kind,rounds:b.rounds,moves:b.moves.map(x=>({...x,m:slot(wid,x.key,x.def),log:Array.from({length:b.rounds},()=>({w:'',done:false}))}))}));
  items.push({t:'list',title:'Cool-down',rows:COOL.map((x,i)=>({key:'c'+i,def:x[0],m:slot(wid,'c'+i,x[0]),reps:x[1],done:false}))});
- ses={wid,len,start:Date.now(),page:0,items,feel:'',note:''};saveSes();openSes();
+ ses={wid,len,start:Date.now(),page:0,step:0,items,feel:'',note:''};saveSes();openSes();
 }
 function openSes(){detW=null;$('detail').classList.remove('on');$('sess').classList.add('on');document.body.style.overflow='hidden';document.body.classList.add('in-ses');rSess();clearInterval(clkT);clkT=setInterval(tickClk,1000)}
 function closeSes(){clearInterval(clkT);ses=null;saveSes();$('sess').classList.remove('on');document.body.style.overflow='';document.body.classList.remove('in-ses');$('toast').classList.remove('on');renderAll()}
 const elapsed=()=>{const s=Math.floor((Date.now()-ses.start)/1000);return Math.floor(s/60)+':'+pad(s%60)};
 function tickClk(){const c=$('clk');if(c&&ses)c.textContent=elapsed()}
+const sesSteps=()=>{const S=[];ses.items.forEach((it,p)=>{if(it.t==='list')it.rows.forEach((x,i)=>S.push({p,i}));else for(let r=0;r<it.rounds;r++)it.moves.forEach((x,i)=>S.push({p,i,r}))});return S};
+const stepMove=x=>{const it=ses.items[x.p];return it.t==='list'?it.rows[x.i]:it.moves[x.i]};
 function rSess(){
- const w=WM[ses.wid],N=ses.items.length,pg=ses.page,it=ses.items[pg];
- const blks=ses.items.filter(x=>x.t==='block'),mi=blks.indexOf(it);
- const head=`<div class="pg"><i style="width:${Math.min(100,pg/N*100)}%"></i></div><div class="top"><button class="ib" data-act="quit" aria-label="Leave workout">${XI}</button><div class="tt">${it?(it.t==='list'?it.title:'Block '+(mi+1)+' of '+blks.length):'All done'}</div><span class="clk" id="clk">${elapsed()}</span></div>`;
- let body='';
- if(!it){body=finishHTML(w)}
- else if(it.t==='list'){
-  body=`<h1 style="font-size:32px;margin:6px 0 4px">${esc(it.title)}</h1><p class="cue">${pg===0?'Ease in. One round, at your own pace.':'Slow down and breathe. You earned this.'}</p>`+
-  it.rows.map((r,i)=>`<div class="lr ${r.done?'done':''}"><div><b>${esc(M[r.m][0])}</b><span>${esc(repsTxt(r.reps))}</span></div>${demoBtn('s'+r.key)}${M[r.def][3].length?`<button class="sw" data-act="swap" data-key="${r.key}" data-def="${r.def}" data-row="${i}" data-from="sess" aria-label="Swap ${esc(M[r.m][0])}">${SWAPI}</button>`:'<span></span>'}<button class="ck" data-act="row" data-i="${i}" aria-pressed="${r.done}" aria-label="Mark done">${CHK}</button>${panel('s'+r.key,r.m,w.c)}</div>`).join('')+
-  nav(pg,pg===N-1?'Finish':'Start workout');
- }else{
-  const u=st.prefs.unit,cur=(()=>{for(let r=0;r<it.rounds;r++)if(it.moves.some(x=>!x.log[r].done))return r;return -1})();
-  const inp=(x,mi,r)=>{const eq=M[x.m][1],l=x.log[r];return eq.includes('d')?`<label class="wt"><input class="w" inputmode="decimal" data-mi="${mi}" data-r="${r}" value="${esc(l.w)}" placeholder="${esc(st.last[x.m]||'')}" aria-label="${esc(M[x.m][0])} weight, round ${r+1}">${u}</label>`:eq.includes('b')?`<select class="bl" data-mi="${mi}" data-r="${r}" aria-label="${esc(M[x.m][0])} band, round ${r+1}">${['','Light','Medium','Heavy','Extra heavy'].map(b=>`<option value="${b}" ${b===l.w?'selected':''}>${b||'Band…'}</option>`).join('')}</select>`:'<span></span>'};
-  body=`<div class="bhero"><span class="bl2">${LET[it.bi]}</span><div><h2>${it.kind}</h2><div class="sr">${it.rounds} rounds · ${it.moves.length} moves</div></div></div>
-  <p class="cue">${it.kind===SS?'Do both moves back to back, then rest. Repeat for every round.':'Go through each move in order, then rest. Repeat for every round.'}</p>
-  <div class="mvs">${it.moves.map((x,mi)=>`<div class="mvc"><div class="mt"><b><em class="lab">${x.lab}</em>${esc(M[x.m][0])}</b><span class="rp">${esc(repsTxt(x.reps))}</span><span>${esc(M[x.m][2])}</span>${st.last[x.m]?`<span class="lt">Last time: ${esc(st.last[x.m])}${M[x.m][1].includes('d')?' '+u:''}</span>`:''}</div>${demoBtn('s'+x.key)}${M[x.def][3].length?`<button class="sw" data-act="swap" data-key="${x.key}" data-def="${x.def}" data-mi="${mi}" data-from="sess" aria-label="Swap ${esc(M[x.m][0])}">${SWAPI}</button>`:''}${panel('s'+x.key,x.m,w.c)}</div>`).join('')}</div>
-  ${Array.from({length:it.rounds},(_,r)=>`<div class="rnd ${r===cur?'cur':''} ${it.moves.every(x=>x.log[r].done)?'ok':''}"><div class="rh">Round ${r+1}${it.moves.every(x=>x.log[r].done)?' · done':''}</div>${it.moves.map((x,mi)=>`<div class="set ${x.log[r].done?'done':''}"><span class="sn">${x.lab}</span><span class="sp">${esc(x.reps)}</span>${inp(x,mi,r)}<button class="ck" data-act="set" data-mi="${mi}" data-r="${r}" aria-pressed="${x.log[r].done}" aria-label="${esc(M[x.m][0])} round ${r+1} done">${CHK}</button></div>`).join('')}</div>`).join('')}`+
-  nav(pg,ses.items[pg+1]&&ses.items[pg+1].t==='list'?'Cool-down':'Next block');
- }
- $('sess').innerHTML=head+`<div class="wrap" style="padding-bottom:20px">${body}</div>`;
+ const w=WM[ses.wid],S=sesSteps(),N=S.length,el=$('sess');
+ if(ses.step==null){const k=S.findIndex(x=>x.p===ses.page);ses.step=ses.page>=ses.items.length||k<0?N:k}
+ ses.step=Math.max(0,Math.min(N,ses.step));const k=ses.step,cur=S[k];ses.page=cur?cur.p:ses.items.length;
+ el.classList.toggle('play',!!cur);
+ const it=cur&&ses.items[cur.p];
+ const head=`<div class="pg"><i style="width:${Math.min(100,k/N*100)}%"></i></div><div class="top"><button class="ib" data-act="quit" aria-label="Leave workout">${XI}</button><div class="tt">${it?(it.t==='list'?esc(it.title):'Block '+LET[it.bi]+' · '+it.kind):'All done'}</div><span class="clk" id="clk">${elapsed()}</span></div>`;
+ if(!cur){el.innerHTML=head+`<div class="wrap" style="padding-bottom:20px">${finishHTML(w)}</div>`;return}
+ const x=stepMove(cur),u=st.prefs.unit,eq=M[x.m][1];
+ const stage=it.t==='list'?`Move ${cur.i+1} of ${it.rows.length}`:`Round ${cur.r+1} of ${it.rounds} · Move ${cur.i+1} of ${it.moves.length}`;
+ const reps=isNum(String(x.reps))?`<div class="preps">${x.reps}<small>reps</small></div>`:`<div class="preps tx">${esc(x.reps)}</div>`;
+ let ex='';
+ if(it.t==='block'){const l=x.log[cur.r];
+  if(eq.includes('d'))ex+=`<label class="wt"><input class="w" inputmode="decimal" data-mi="${cur.i}" data-r="${cur.r}" value="${esc(l.w)}" placeholder="${esc(st.last[x.m]||'')}" aria-label="${esc(M[x.m][0])} weight">${u}</label>`;
+  else if(eq.includes('b'))ex+=`<select class="bl" data-mi="${cur.i}" data-r="${cur.r}" aria-label="${esc(M[x.m][0])} band">${['','Light','Medium','Heavy','Extra heavy'].map(b=>`<option value="${b}" ${b===l.w?'selected':''}>${b||'Band…'}</option>`).join('')}</select>`;
+  if(st.last[x.m])ex+=`<span class="lt">Last time: ${esc(st.last[x.m])}${eq.includes('d')?' '+u:''}</span>`}
+ if(M[x.def][3].length)ex+=`<button class="sw" data-act="swap" data-key="${x.key}" data-def="${x.def}" ${it.t==='list'?`data-row="${cur.i}"`:`data-mi="${cur.i}"`} data-from="sess" aria-label="Swap ${esc(M[x.m][0])}">${SWAPI}Swap</button>`;
+ const nx=S[k+1],rest=it.t==='block'&&cur.i===it.moves.length-1&&cur.r<it.rounds-1;
+ const upNext=nx?`${rest?'Rest, then ':''}Up next: <b>${esc(M[stepMove(nx).m][0])}</b>`:'Last one. Finish strong!';
+ el.innerHTML=head+`<div class="wrap pw"><div class="pfig" style="background:${w.c}">${fig(x.m)}</div>
+ <div class="pst">${stage}</div><h1 class="pname">${esc(M[x.m][0])}</h1>${reps}<p class="pcue">${esc(M[x.m][2])}</p>${ex?`<div class="pex">${ex}</div>`:''}
+ <p class="pnext">${upNext}</p><div class="pbtns">${k>0?'<button class="back" data-act="prev">Back</button>':''}<button class="pri" data-act="next" style="${k>0?'':'grid-column:1/-1'}">${nx?'Next':'Finish'}</button></div></div>`;
 }
 const nav=(pg,lbl)=>`<div class="sticky"><div class="nav2">${pg>0?'<button class="back" data-act="prev">Back</button>':'<span></span>'}<button class="pri" data-act="next" style="${pg>0?'':'grid-column:1/-1'}">${lbl}</button></div></div>`;
 function finishHTML(w){
@@ -793,7 +809,9 @@ document.addEventListener('click',ev=>{
  else if(a==='row'){const r=ses.items[ses.page].rows[+d.i];r.done=!r.done;saveSes();rSess()}
  else if(a==='set'){const it=ses.items[ses.page],r=+d.r,l=it.moves[+d.mi].log[r];l.done=!l.done;saveSes();rSess();const rd=it.moves.every(x=>x.log[r].done);if(l.done&&rd&&r<it.rounds-1)restStart();else if(!l.done||!rd){clearInterval(restT);$('toast').classList.remove('on')}}
  else if(a==='rest'){clearInterval(restT);$('toast').classList.remove('on')}
- else if(a==='next'||a==='prev'||a==='back1'){ses.page=Math.max(0,ses.page+(a==='next'?1:-1));saveSes();clearInterval(restT);$('toast').classList.remove('on');rSess();$('sess').scrollTop=0}
+ else if(a==='next'||a==='prev'||a==='back1'){const S=sesSteps(),cur=S[ses.step];let rest=false;
+  if(a==='next'&&cur){const it=ses.items[cur.p];if(it.t==='list')it.rows[cur.i].done=true;else{it.moves[cur.i].log[cur.r].done=true;rest=cur.i===it.moves.length-1&&cur.r<it.rounds-1}}
+  ses.step=Math.max(0,Math.min(S.length,ses.step+(a==='next'?1:-1)));saveSes();clearInterval(restT);$('toast').classList.remove('on');rSess();$('sess').scrollTop=0;if(rest)restStart()}
  else if(a==='quit'){if(confirmTwice(b,'Tap × again to leave. Your progress is kept.')){clearInterval(clkT);ses=null;$('sess').classList.remove('on');document.body.style.overflow='';document.body.classList.remove('in-ses');$('toast').classList.remove('on');renderAll()}}
  else if(a==='feel'){ses.feel=d.v;saveSes();rSess()}
  else if(a==='save')saveWorkout();

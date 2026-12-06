@@ -448,7 +448,7 @@ function figSVG(id,k){
 const shown=new Set(),demoOn=k=>st.prefs.demos||shown.has(k);
 const EYE='<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const demoBtn=k=>st.prefs.demos?'':`<button class="dm" data-act="demo" data-k="${esc(k)}" aria-expanded="${shown.has(k)}">${EYE}${shown.has(k)?'Hide':'Demo'}</button>`;
-const panel=(k,m,bg)=>demoOn(k)?`<div class="dpan" style="background:${bg}">${fig(m)}</div>`:'';
+const panel=(k,m,bg)=>demoOn(k)?`<div class="dpan" style="background:${bg}">${fig(m)}</div>${FEEL[m]?`<p class="dfeel"><b>Feel it:</b> ${esc(FEEL[m])}</p>`:''}`:'';
 const fig=(id,cls='')=>`<svg class="fig ${cls}" data-m="${esc(id)}" viewBox="0 -10 100 104" aria-hidden="true"></svg>`;
 
 /* ---------- workouts ---------- */
@@ -457,11 +457,12 @@ const W=[
  {id:'sculpt',g:'Full body',n:'Full Body Strength',f:'Squat, hinge, push, pull and press: every muscle, start to finish',c:'#ecdfdf',b:[[SS,[3,4],[['gs','12'],['br','10']]],[SS,[3,4],[['rd','12'],['fp','10']]],[CI,[2,3],[['rl','10 / leg'],['sp','10'],['dbg','10 / side']]],[CI,[0,3],[['th','12'],['rr','8 / side'],['mc','20']]]]},
  {id:'step',g:'Full body',n:'Sweat & Burn',f:'Full-body HIIT circuits: jumps, burpees and the step to get your heart racing',c:'#efdcd5',b:[[CI,[3,4],[['sqj','12'],['mc','30'],['skt','20']]],[CI,[3,4],[['stt','30'],['th','12'],['bp','8']]],[SS,[0,3],[['sk','12 / leg'],['ipu','12']]],[CI,[0,3],[['jj','40'],['st','20'],['sqj','10']]]]},
  {id:'band',g:'Full body',n:'Low Impact Sculpt',f:'Pilates-inspired toning with slow, controlled reps and no jumping',c:'#e2e6da',b:[[SS,[3,4],[['bsq','15'],['bpa','15']]],[SS,[3,4],[['bgb','20'],['blr','12']]],[CI,[2,3],[['bdk','15 / leg'],['bd','10 / side'],['fl','30']]],[SS,[0,3],[['lw','10 / side'],['spk','20 sec / side']]]]},
- {id:'glutes',g:'Lower body',n:'Glutes & Hamstrings',f:'Hip thrusts, deadlifts and split squats to build and lift',c:'#eee3d8',b:[[SS,[3,4],[['ht','12'],['lw','10 / side']]],[SS,[3,4],[['rd','12'],['bss','10 / leg']]],[CI,[2,3],[['sld','8 / leg'],['bdk','15 / leg'],['gb','20']]],[SS,[0,3],[['cr','10 / leg'],['bgb','20']]]]},
- {id:'legs',g:'Lower body',n:'Leg Day',f:'Quads, inner thighs and calves with squats, lunges and step-ups',c:'#eee7d6',b:[[SS,[3,4],[['gs','12'],['cfr','15']]],[SS,[3,4],[['su','10 / leg'],['sus','12']]],[CI,[2,3],[['rl','10 / leg'],['cr','10 / leg'],['sqj','10']]],[SS,[0,3],[['bss','10 / leg'],['lw','10 / side']]]]},
- {id:'arms',g:'Upper body',n:'Upper Body Sculpt',f:'Arms, back and shoulders in one balanced session',c:'#e8dfe4',b:[[SS,[3,4],[['br','12'],['ap','10']]],[SS,[3,4],[['bc','12'],['ok','12']]],[CI,[2,3],[['pu','10'],['lr','12'],['pl','30 sec']]],[SS,[0,3],[['rr','8 / side'],['bpa','15']]]]},
+ {id:'glutes',g:'Lower body',n:'Glutes & Hamstrings',f:'Hip thrusts, deadlifts and split squats to build and lift',c:'#eee3d8',b:[[SS,[3,4],[['ht','12'],['sus','12']]],[SS,[3,4],[['rd','12'],['bss','10 / leg']]],[CI,[2,3],[['sld','8 / leg'],['dk','15 / leg'],['hgb','15']]],[SS,[0,3],[['cr','10 / leg'],['gb','20']]]]},
+ {id:'legs',g:'Lower body',n:'Leg Day',f:'Quads, inner thighs and calves with squats, lunges and step-ups',c:'#eee7d6',b:[[SS,[3,4],[['gs','12'],['cfr','15']]],[SS,[3,4],[['su','10 / leg'],['sus','12']]],[CI,[2,3],[['rl','10 / leg'],['cr','10 / leg'],['sqj','10']]],[SS,[0,3],[['bss','10 / leg'],['spl','10 / leg']]]]},
+ {id:'arms',g:'Upper body',n:'Upper Body Sculpt',f:'Arms, back and shoulders in one balanced session',c:'#e8dfe4',b:[[SS,[3,4],[['br','12'],['ap','10']]],[SS,[3,4],[['bc','12'],['ok','12']]],[CI,[2,3],[['pu','10'],['lr','12'],['pl','30 sec']]],[SS,[0,3],[['rr','8 / side'],['ham','12']]]]},
  {id:'push',g:'Upper body',n:'Chest, Shoulders & Triceps',f:'Pressing day for strong, defined shoulders and arms',c:'#e2e1ea',b:[[SS,[3,4],[['fp','10'],['lr','12']]],[SS,[3,4],[['sp','10'],['ok','12']]],[CI,[2,3],[['pu','10'],['pr','12'],['tkb','12']]],[SS,[0,3],[['fr','10'],['st','20']]]]},
- {id:'pull',g:'Upper body',n:'Back & Biceps',f:'Rows and curls for posture and a strong, sculpted back',c:'#dde5ee',b:[[SS,[3,4],[['br','10'],['bc','12']]],[SS,[3,4],[['sar','10 / arm'],['ham','12']]],[CI,[2,3],[['blp','15'],['bpa','15'],['ur','12']]],[SS,[0,3],[['rr','8 / side'],['bbc','15']]]]},
+ {id:'pull',g:'Upper body',n:'Back & Biceps',f:'Rows and curls for posture and a strong, sculpted back',c:'#dde5ee',b:[[SS,[3,4],[['br','10'],['bc','12']]],[SS,[3,4],[['sar','10 / arm'],['ham','12']]],[CI,[2,3],[['pr','12'],['ur','12'],['bd','10 / side']]],[SS,[0,3],[['rr','8 / side'],['rd','12']]]]},
+ {id:'dbtotal',g:'Full body',n:'Dumbbell Total Body',f:'All dumbbells, all pyramids: legs, back, chest and shoulders, heavier as the reps drop',c:'#eadfd6',b:[[SS,[3,4],[['gs','12'],['br','12']]],[SS,[3,4],[['rd','12'],['sp','12']]],[CI,[2,3],[['rl','10 / leg'],['fp','12'],['bc','12']]],[SS,[0,3],[['th','12'],['rr','8 / side']]]]},
  {id:'core',g:'Core',n:'Core & Abs',f:'Deep core, obliques and lower abs in mat circuits',c:'#dce6e0',b:[[CI,[3,4],[['dbg','10 / side'],['cru','15'],['spk','20 sec / side']]],[CI,[2,3],[['rt','20'],['lgr','12'],['st','20']]],[CI,[0,3],[['bcy','20'],['fl','30'],['pl','45 sec']]]]}
 ];
 const LET='ABCDEF';
@@ -474,10 +475,12 @@ const phaseOf=wk=>(wk-1)%4;
 const bump=(r,ph)=>{if(ph!==1&&ph!==2)return r;const m=String(r).match(/^(\d+)(.*)$/);if(!m)return r;const n=+m[1],u=/sec/.test(m[2])||n>=30?5:n>=10?2:1;return Math.max(n+u*ph,Math.round(n*(1+.15*ph)/u)*u)+m[2]};
 const altFor=(w,def,reps,used)=>{const eq=eqOf(w),hold=/sec/.test(reps),uni=/\//.test(reps);
  return M[def][3].find(a=>M[a][1].split('').every(c=>eq.includes(c))&&!used.has(a)&&HOLD.has(a)===hold&&UNI.has(a)===uni&&FAST.has(a)===FAST.has(def))||def};
+const pyr=(def,reps,rounds)=>{if(rounds<2||!M[def][1].includes('d')||FAST.has(def)||HOLD.has(def))return reps;const m=String(reps).match(/^(\d+)(.*)$/);if(!m||/sec/.test(m[2]))return reps;
+ let top=+m[1];if(!m[2]&&top<12)top=12;if(top<10)return reps;const a=rounds>=4?[top+3,top,top-2,top-4]:[top,top-2,top-4].slice(0,rounds);return a.map(n=>Math.max(5,n)).join('-')+m[2]};
 const blocksFor=(w,len,wk=1)=>{const ph=phaseOf(wk),used=new Set(wMoves(w).map(x=>x.def));
  return w.b.map((x,bi)=>{const r=len==60?x[1][1]:x[1][0];
   return {bi,kind:x[0],rounds:r&&ph===3?Math.max(2,r-1):r,moves:x[2].map((y,mi)=>{let def=y[0];if(wk%2===0){def=altFor(w,y[0],y[1],used);used.add(def)}
-   return {key:'b'+bi+'m'+mi,def,reps:bump(y[1],ph),lab:LET[bi]+(mi+1)}})}}).filter(b=>b.rounds>0)};
+   const rounds=r&&ph===3?Math.max(2,r-1):r;return {key:'b'+bi+'m'+mi,def,reps:pyr(def,bump(y[1],ph),rounds),lab:LET[bi]+(mi+1)}})}}).filter(b=>b.rounds>0)};
 const weekNo=()=>{if(!st.planId||!st.planStart)return 1;const a=new Date(st.planStart+'T00:00:00'),b=monOf(new Date());return Math.max(1,Math.round((b-a)/6048e5)+1)};
 const wkNote=wk=>`${PH[phaseOf(wk)]}: ${PHN[phaseOf(wk)]}${wk%2===0?', plus some new moves':''}`;
 const wMoves=w=>w.b.flatMap((x,bi)=>x[2].map((y,mi)=>({key:'b'+bi+'m'+mi,def:y[0],reps:y[1]})));
@@ -485,6 +488,7 @@ const WM=Object.fromEntries(W.map(w=>[w.id,w]));
 const WARM=[['jj','30'],['ac','10 each way'],['bs','15'],['iw','5'],['ws','3 / side']];
 const COOL=[['cp','5 breaths'],['hs','5 breaths / side'],['qs','5 breaths / side']];
 const MU={jj:'Full body',sj:'Full body',mh:'Cardio',hk:'Cardio',ac:'Shoulders',bs:'Quads · Glutes',iw:'Hamstrings · Core',ws:'Hips · Hamstrings',gs:'Quads · Glutes',sus:'Glutes · Inner thighs',bsq:'Quads · Glutes',rl:'Quads · Glutes',spl:'Quads · Glutes',su:'Quads · Glutes',sk:'Cardio · Glutes',stt:'Cardio',rd:'Hamstrings · Glutes',sld:'Hamstrings · Glutes',gb:'Glutes',hgb:'Glutes',bgb:'Glutes · Hips',dk:'Glutes',bdk:'Glutes',lw:'Glutes · Hips',fp:'Chest · Triceps',pu:'Chest · Triceps',kp:'Chest · Triceps',ipu:'Chest · Triceps',br:'Back · Biceps',sar:'Back · Biceps',bro:'Back · Biceps',sp:'Shoulders',ap:'Shoulders',lr:'Shoulders',blr:'Shoulders',fr:'Shoulders',bc:'Biceps',bbc:'Biceps',ham:'Biceps',ok:'Triceps',tkb:'Triceps',bpa:'Upper back · Shoulders',dbg:'Core',pl:'Core',bd:'Core · Glutes',mc:'Core · Cardio',th:'Full body',rt:'Obliques',cp:'Back · Hips',hs:'Hamstrings',qs:'Quads',ht:'Glutes',bss:'Quads · Glutes',cr:'Glutes · Inner thighs',skt:'Cardio · Glutes',sqj:'Quads · Cardio',bp:'Full body',st:'Core · Shoulders',cru:'Abs',bcy:'Abs · Obliques',lgr:'Lower abs',fl:'Lower abs',spk:'Obliques',ur:'Shoulders · Traps',rr:'Back · Core',cfr:'Calves',blp:'Back',pr:'Chest · Back'};
+const FEEL={jj:'Your whole body warming up, heart rate rising',sj:'Your legs and shoulders, heart rate gently rising',mh:'Your hip flexors and calves, heart rate rising',hk:'The front of your hips, your abs and your lungs',ac:'The tops and backs of your shoulders',bs:'The fronts of your thighs and your glutes',iw:'A stretch down the backs of your legs, then your abs and shoulders',ws:'A deep stretch in the front of your back hip and your upper back',gs:'Your thighs and glutes, with your abs holding you tall',sus:'Your inner thighs and glutes',bsq:'Your thighs, and the sides of your glutes pushing against the band',rl:'The glute and thigh of your front leg',spl:'The front thigh and glute of your front leg',su:'The glute and thigh of the leg on the step',sk:'The glute of your standing leg, and your heart rate',stt:'Your calves and the fronts of your hips, heart rate up',rd:'A stretch in the backs of your thighs, then your glutes as you stand',sld:'The back of your standing thigh and glute, plus balance in your ankle',gb:'Your glutes squeezing at the top, not your lower back',hgb:'Your glutes, working hard at the top',bgb:'Your glutes, especially the sides pressing out on the band',dk:'The glute of the kicking leg',bdk:'The glute of the kicking leg, working against the band',lw:'The sides of your glutes and hips',fp:'Your chest and the backs of your arms',pu:'Your chest, the backs of your arms and your abs',kp:'Your chest and the backs of your arms',ipu:'Your chest and the backs of your arms',br:'Your mid and upper back, squeezing your shoulder blades together',sar:'Your back under your arm, and a little in the bicep',bro:'Your mid back, squeezing your shoulder blades together',sp:'The tops of your shoulders and the backs of your arms',ap:'All the way around your shoulders',lr:'The sides of your shoulders',blr:'The sides of your shoulders',fr:'The fronts of your shoulders',bc:'The fronts of your upper arms',bbc:'The fronts of your upper arms',ok:'The backs of your upper arms',tkb:'The backs of your upper arms',bpa:'Between your shoulder blades and the backs of your shoulders',dbg:'Deep in your lower abs, with your back flat',pl:'Your whole core, plus your shoulders and glutes',bd:'Your lower back, glutes and core keeping you steady',mc:'Your abs and shoulders, and your heart rate',th:'Your legs and glutes, then your shoulders as you press',rt:'Your obliques, along the sides of your waist',ht:'Your glutes, hard at the top',bss:'The front thigh and glute of your front leg',cr:'The outer glute and inner thigh of your front leg',skt:'The sides of your glutes and hips, heart rate up',sqj:'Your thighs and glutes, heart rate up',bp:'Your whole body, and your lungs',st:'Your abs and shoulders, with your hips staying still',cru:'Your upper abs',bcy:'Your obliques and lower abs',lgr:'Your lower abs',fl:'Your lower abs and hip flexors',spk:'The side of your waist and your shoulder',ham:'Your biceps and forearms',ur:'The tops of your shoulders and your upper traps',rr:'Your back and core, fighting to keep your hips still',cfr:'Your calves',blp:'The sides of your back, under your arms',pr:'Your chest and the sides of your back',cp:'A gentle stretch in your lower back and hips',hs:'A stretch down the backs of your thighs',qs:'A stretch down the front of your thigh'};
 const EQ={d:'Dumbbells',b:'Bands',s:'Step',w:'Bodyweight'};
 const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],DAYL=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 
@@ -499,7 +503,9 @@ const monOf=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.set
 const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const t12=t=>{if(!/^\d\d:\d\d$/.test(t||''))return'';let[h,m]=t.split(':').map(Number);const ap=h<12?'AM':'PM';h=h%12||12;return h+':'+pad(m)+' '+ap};
 const isNum=r=>/^\d+$/.test(r);
-const repsTxt=r=>isNum(r)?r+' reps':r;
+const repsTxt=r=>isNum(r)||/^\d+(-\d+)+$/.test(r)?r+' reps':r;
+/* Pyramid reps like '12-10-8' or '10-8-6 / leg': one number per round */
+const repsAt=(r,i)=>{const m=String(r).match(/^(\d+(?:-\d+)+)(.*)$/);if(!m)return String(r);const a=m[1].split('-');return a[Math.min(i,a.length-1)]+m[2]};
 const eqOf=w=>[...new Set(wMoves(w).flatMap(x=>M[x.def][1].split('')).concat('w'))].sort((a,b)=>'dbsw'.indexOf(a)-'dbsw'.indexOf(b));
 const SWAPI='<svg viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h13M17 20l4-4-4-4M21 16H8"/></svg>';
 const IGI='<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>';
@@ -509,7 +515,7 @@ const XI='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
 /* ---------- state & storage ---------- */
 const KEY='strong-at-home-v1';
-const DEF=()=>({wv:3,updated:0,planId:'',planStart:'',bw:[],bwSkip:'',prefs:{len:30,unit:'lb',rest:60,time:'07:00'},plan:{},swaps:{},last:{},hist:[]});
+const DEF=()=>({wv:3,updated:0,planId:'',planStart:'',bw:[],bwSkip:'',bwAsked:'',prefs:{len:30,unit:'lb',rest:60,time:'07:00'},plan:{},swaps:{},last:{},hist:[]});
 function norm(s){
  const d=DEF();if(!s||typeof s!=='object')return d;
  const o={wv:3,updated:+s.updated||0,planId:typeof s.planId==='string'?s.planId:'',prefs:Object.assign(d.prefs,s.prefs||{}),plan:{},swaps:{},last:{},hist:[]};
@@ -519,7 +525,7 @@ function norm(s){
  if(!o.planId)o.plan={};
  if(s.wv===3)for(const k in (s.swaps||{}))if(M[s.swaps[k]])o.swaps[k]=s.swaps[k];
  for(const k in (s.last||{}))if(M[k])o.last[k]=String(s.last[k]).slice(0,8);
- const okD=x=>/^\d{4}-\d\d-\d\d$/.test(x);o.bw=Array.isArray(s.bw)?s.bw.filter(e=>e&&okD(e.d)&&+e.v>0&&(e.u==='lb'||e.u==='kg')).map(e=>({d:e.d,v:+e.v,u:e.u})).slice(-520):[];o.bwSkip=okD(s.bwSkip)?s.bwSkip:'';
+ const okD=x=>/^\d{4}-\d\d-\d\d$/.test(x);o.bw=Array.isArray(s.bw)?s.bw.filter(e=>e&&okD(e.d)&&+e.v>0&&(e.u==='lb'||e.u==='kg')).map(e=>({d:e.d,v:+e.v,u:e.u})).slice(-520):[];o.bwSkip=okD(s.bwSkip)?s.bwSkip:'';o.bwAsked=okD(s.bwAsked)?s.bwAsked:'';
  if(Array.isArray(s.hist))o.hist=s.hist.filter(h=>h&&WM[h.w]&&/^\d{4}-\d\d-\d\d$/.test(h.d)).slice(-300);
  if(![0,45,60,90].includes(+o.prefs.rest))o.prefs.rest=60;
  o.prefs.len=o.prefs.len==60?60:30;o.prefs.demos=false;if(!/^\d\d:\d\d$/.test(o.prefs.time||''))o.prefs.time='07:00';o.prefs.unit='lb';
@@ -632,9 +638,10 @@ let swapCtx=null;
 const toU=(v,u)=>u===st.prefs.unit?v:(st.prefs.unit==='kg'?v*.45359237:v/.45359237);
 const r1=x=>Math.round(x*10)/10;
 const fmtD=k=>pd(k).toLocaleDateString(undefined,{month:'short',day:'numeric'});
-const needWeigh=()=>{const m=monOf(new Date()),k=ymd(m);return weekCount(m)===0&&st.bwSkip!==k&&!st.bw.some(e=>e.d>=k)};
+/* Asked once a week at most: before the first workout, never again that week however it was closed */
+const needWeigh=()=>{const m=monOf(new Date()),k=ymd(m);return !ses&&weekCount(m)===0&&st.bwSkip!==k&&st.bwAsked!==k&&!st.bw.some(e=>e.d>=k)};
 let weighCb=null;
-function openWeigh(cb){weighCb=cb||null;const last=st.bw[st.bw.length-1],u=st.prefs.unit;
+function openWeigh(cb){weighCb=cb||null;if(cb){st.bwAsked=ymd(monOf(new Date()));save()}const last=st.bw[st.bw.length-1],u=st.prefs.unit;
  $('sheetp').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><h3>${cb?'New week, quick check-in':'Log your weight'}</h3><button class="ib" data-act="closesheet" aria-label="Close">${XI}</button></div>
  <p class="off" style="margin:2px 0 14px">${cb?'It’s your first workout this week. What do you weigh today? It goes on your Progress chart.':'It goes on your Progress chart.'}</p>
  <label class="bwf"><input id="bwin" type="text" inputmode="decimal" autocomplete="off" placeholder="${last?r1(toU(last.v,last.u)):'0'}" aria-label="Body weight in ${u}"><span>${u}</span></label>
@@ -737,7 +744,7 @@ function rSess(){
 
  const kind=it.t==='list'?esc(it.title):it.kind;
  const stage=it.t==='list'?`${kind} · ${cur.i+1}/${it.rows.length}`:`${kind} · Round ${cur.r+1}/${it.rounds} · Move ${cur.i+1}/${it.moves.length}`;
- const reps=isNum(String(x.reps))?`<div><b>${x.reps}</b><small>reps</small></div>`:`<div><b class="tx">${esc(x.reps)}</b></div>`;
+ const rr=it.t==='block'?repsAt(x.reps,cur.r):String(x.reps),reps=isNum(rr)?`<div><b>${rr}</b><small>reps</small></div>`:`<div><b class="tx">${esc(rr)}</b></div>`;
  let load='',ex='';
  if(it.t==='block'){const l=x.log[cur.r];
   if(eq.includes('d'))load=`<label><input class="w" inputmode="decimal" data-mi="${cur.i}" data-r="${cur.r}" value="${esc(l.w)}" placeholder="${esc(st.last[x.m]||'0')}" aria-label="${esc(M[x.m][0])} weight"><small>${u}</small></label>`;
@@ -748,14 +755,14 @@ function rSess(){
  const nx=S[k+1],rest=it.t==='block'&&cur.i===it.moves.length-1&&cur.r<it.rounds-1;
  const upNext=nx?`${rest?'Rest, then up next':'Up next'}<b>${esc(M[stepMove(nx).m][0])}</b>`:`Last one<b>Finish strong!</b>`;
  el.innerHTML=head+`<div class="pstage" style="background:${w.c}">${fig(x.m)}</div><div class="psheet">
- <div class="pst">${stage}</div><h1 class="pname">${esc(M[x.m][0])}</h1><p class="pcue">${esc(M[x.m][2])}</p>
+ <div class="pst">${stage}</div><h1 class="pname">${esc(M[x.m][0])}</h1><p class="pcue">${esc(M[x.m][2])}</p>${FEEL[x.m]?`<p class="pfeel"><b>Feel it:</b> ${esc(FEEL[x.m])}</p>`:''}
  <div class="ppill">${reps}${load}</div><div class="pex">${ex}</div>
  <div class="pfoot">${k>0?`<button class="back" data-act="prev" aria-label="Back to previous move">${BACK}</button>`:''}<div class="pup" style="${k>0?'':'grid-column:1/3'}">${upNext}</div><button class="pnx" data-act="next">${nx?'Next':'Finish'}${CHK}</button></div></div>`;
 }
 const nav=(pg,lbl)=>`<div class="sticky"><div class="nav2">${pg>0?'<button class="back" data-act="prev">Back</button>':'<span></span>'}<button class="pri" data-act="next" style="${pg>0?'':'grid-column:1/-1'}">${lbl}</button></div></div>`;
 function finishHTML(w){
  const moves=ses.items.filter(x=>x.t==='block').flatMap(b=>b.moves),done=moves.reduce((a,x)=>a+x.log.filter(l=>l.done).length,0),tot=moves.reduce((a,x)=>a+x.log.length,0);
- let vol=0;moves.forEach(x=>{const r=parseInt(x.reps)||0;x.log.forEach(l=>{const n=parseFloat(l.w);if(l.done&&n&&M[x.m][1].includes('d'))vol+=n*r*(P[x.m]&&P[x.m].db===2?2:1)})});
+ let vol=0;moves.forEach(x=>{x.log.forEach((l,ri)=>{const r=parseInt(repsAt(x.reps,ri))||0,n=parseFloat(l.w);if(l.done&&n&&M[x.m][1].includes('d'))vol+=n*r*(P[x.m]&&P[x.m].db===2?2:1)})});
  return `<div class="fin"><svg class="fig burst" data-m="jj" viewBox="0 -10 100 104" aria-hidden="true"></svg><h1>Beautiful work</h1><p class="meta">${esc(w.n)} · ${ses.len} min plan</p></div>
  <div class="row2" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="stat"><span>Time</span><b>${Math.max(1,Math.round((Date.now()-ses.start)/60000))}</b><span>min</span></div><div class="stat"><span>Sets</span><b>${done}</b><span>of ${tot}</span></div><div class="stat"><span>Lifted</span><b>${vol?Math.round(vol).toLocaleString():'–'}</b><span>${st.prefs.unit}</span></div></div>
  <div class="lbl">How did it feel?</div><div class="feel">${['Easy','Just right','Tough'].map(f=>`<button data-act="feel" data-v="${f}" class="${ses.feel===f?'on':''}">${f}</button>`).join('')}</div>
@@ -774,7 +781,7 @@ function restStart(){
   <div class="rlbl">Rest</div>
   <div class="rring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="rt" cx="60" cy="60" r="54"/><circle class="rp" id="rp" cx="60" cy="60" r="54" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg>
    <div class="rnum"><b id="rnum" class="num">${Math.floor(tot/60)}:${pad(tot%60)}</b><span>Breathe</span></div></div>
-  ${nx?`<div class="rnx"><div class="rfig">${fig(nx.m)}</div><div><span>Up next${it&&it.t==='block'?` · Round ${cur.r+1} of ${it.rounds}`:''}</span><b>${esc(M[nx.m][0])}</b><em>${esc(String(nx.reps))}${isNum(String(nx.reps))?' reps':''}</em></div></div>`:''}
+  ${nx?`<div class="rnx"><div class="rfig">${fig(nx.m)}</div><div><span>Up next${it&&it.t==='block'?` · Round ${cur.r+1} of ${it.rounds}`:''}</span><b>${esc(M[nx.m][0])}</b><em>${esc(it&&it.t==='block'?repsAt(nx.reps,cur.r):String(nx.reps))}${isNum(it&&it.t==='block'?repsAt(nx.reps,cur.r):String(nx.reps))?' reps':''}</em></div></div>`:''}
   <button class="pri" data-act="rest">Skip rest</button></div>`;
  el.classList.add('on');
  const tick=()=>{const ms=Math.max(0,end-Date.now()),sec=Math.ceil(ms/1000);
@@ -842,12 +849,12 @@ async function copyShare(){
 /* ---------- Plan ---------- */
 const PLANS=[
  {id:'gentle',n:'Gentle Start',i:1,f:'Two easy days to build the habit. Perfect for getting back into it.',d:{1:['band',30],5:['sculpt',30]}},
- {id:'low',n:'Low Impact Flow',i:1,f:'Pilates-style toning and core work, kind to your joints, no jumping.',d:{0:['band',30],2:['core',30],4:['band',30]}},
- {id:'rhythm',n:'Easy Rhythm',i:1,f:'Three short sessions: strength, toning and a little cardio.',d:{0:['sculpt',30],2:['band',30],4:['step',30]}},
+ {id:'low',n:'Low Impact Flow',i:1,f:'Pilates-style toning and core work, kind to your joints, no jumping.',d:{0:['band',30],2:['core',30],4:['sculpt',30]}},
+ {id:'rhythm',n:'Easy Rhythm',i:1,f:'Three short sessions: strength, dumbbell pyramids and a little cardio.',d:{0:['sculpt',30],2:['dbtotal',30],4:['step',30]}},
  {id:'balanced',n:'Balanced Strength',i:2,f:'Full body, lower body and upper body: the classic three-day split.',d:{0:['sculpt',30],2:['glutes',30],4:['arms',30]}},
  {id:'glute',n:'Glute Focus',i:2,f:'Two booty days a week, plus legs and upper body.',d:{0:['glutes',30],1:['arms',30],3:['legs',30],5:['glutes',30]}},
  {id:'toned',n:'Upper / Lower Split',i:2,f:'Alternate lower and upper body, with a core finisher day.',d:{0:['legs',30],1:['arms',30],3:['glutes',30],4:['core',30]}},
- {id:'weekday',n:'Weekday Express',i:2,f:'Thirty minutes every weekday, weekends off.',d:{0:['sculpt',30],1:['step',30],2:['glutes',30],3:['core',30],4:['arms',30]}},
+ {id:'weekday',n:'Weekday Express',i:2,f:'Thirty minutes every weekday, weekends off.',d:{0:['sculpt',30],1:['dbtotal',30],2:['glutes',30],3:['core',30],4:['arms',30]}},
  {id:'sweat',n:'Sweat Season',i:3,f:'Five days: legs, push, HIIT, glutes and pull, mostly an hour each.',d:{0:['legs',60],1:['push',60],2:['step',30],3:['glutes',60],5:['pull',60]}},
  {id:'allin',n:'All In',i:3,f:'A six-day body-part split for when you are ready to push.',d:{0:['glutes',60],1:['push',60],2:['core',30],3:['legs',60],4:['pull',60],5:['step',30]}}
 ];
@@ -923,7 +930,7 @@ document.addEventListener('click',ev=>{
  else if(a==='sstyle'){shareStyle=d.v;drawShare()}
  else if(a==='scopy')copyShare();
  else if(a==='demo'){shown.has(d.k)?shown.delete(d.k):shown.add(d.k);if(swapCtx&&$('sheet').classList.contains('on'))openSwap(swapCtx);else renderAll()}
- else if(a==='closesheet'){$('sheet').classList.remove('on');swapCtx=null;weighCb=null}
+ else if(a==='closesheet'){$('sheet').classList.remove('on');swapCtx=null;const cb=weighCb;weighCb=null;if(cb)cb()}
  else if(a==='bwsave')saveWeigh();
  else if(a==='bwskip'){st.bwSkip=ymd(monOf(new Date()));save();$('sheet').classList.remove('on');const cb=weighCb;weighCb=null;if(cb)cb()}
  else if(a==='bwlog')openWeigh();
@@ -970,7 +977,7 @@ document.addEventListener('change',ev=>{
  else if(t.dataset.pref==='demos'){st.prefs.demos=t.value==='1';save()}
  else if(t.dataset.pref){st.prefs[t.dataset.pref]=t.dataset.pref==='rest'?+t.value:t.value;save()}
 });
-document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){if($('sheet').classList.contains('on')){$('sheet').classList.remove('on');swapCtx=null}else if(detW&&!ses)closeDetail()}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){if($('sheet').classList.contains('on')){$('sheet').classList.remove('on');swapCtx=null;const cb=weighCb;weighCb=null;if(cb)cb()}else if(detW&&!ses)closeDetail()}});
 
 /* ---------- animation ---------- */
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;let lastF=0;
@@ -1180,6 +1187,9 @@ button.holding::after{background:rgba(110,36,51,.28)}
 @keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.18)}30%{transform:scale(1)}45%{transform:scale(1.1)}}
 .lvt{display:block;margin-top:14px;font-size:13px;font-weight:500;color:var(--mute)}
 .lvc p{margin:0;font:500 24px/1.25 "Inter Tight",sans-serif;letter-spacing:-.015em;color:var(--ink)}
+.pfeel{margin:6px 0 0;font-size:13.5px;line-height:1.35;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pfeel b,.dfeel b{color:var(--rose);font-weight:600}
+.dfeel{grid-column:1/-1;margin:8px 2px 2px;font-size:14px;line-height:1.4}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  .week,.hero,.stat,.wcard,.mv,.lr,.mvc,.plc,.set2,.cal,.bars,.pb,details.h,.empty,.prow,.opt,.note,.set,.tabs,.psheet,.sheet .pn{background:rgba(255,255,255,.9)}
 }

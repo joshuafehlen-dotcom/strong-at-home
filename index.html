@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Strong">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#f3efeb">
+<meta name="theme-color" content="#f4f1f7">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-512.png">
 <link rel="manifest" href="manifest.json">
@@ -421,7 +421,7 @@ function figSVG(id,k){
  const h0a=ad(hip,sl),h0b=ad(hip,neg(sl)),s1=ad(nk,sa),s2=ad(nk,neg(sa));
  const e1=ad(P0(A1[0]),sa),w1=ad(P0(A1[1]),sa),e2=ad(P0(A2[0]),neg(sa)),w2=ad(P0(A2[1]),neg(sa));
  const f=v=>v.toFixed(1),pp=a=>a.map(q=>f(q[0])+','+f(q[1])).join(' ');
- const SKN='#e3b197',SKD='#cf987e',LEG='#2f3440',LEGD='#252a34',TOP='#7a2c3c',HAIR='#4a2f27';
+ const SKN='#e3b197',SKD='#cf987e',LEG='#2f3440',LEGD='#252a34',TOP='#5d4fd8',HAIR='#4a2f27';
  const limb=(a,b,wa,wb,c,st)=>{const vx=b[0]-a[0],vy=b[1]-a[1],L=Math.hypot(vx,vy)||1,nx=-vy/L,ny=vx/L;const S=st?` stroke="${st}" stroke-width=".8"`:'';
   return `<polygon points="${pp([[a[0]+nx*wa/2,a[1]+ny*wa/2],[b[0]+nx*wb/2,b[1]+ny*wb/2],[b[0]-nx*wb/2,b[1]-ny*wb/2],[a[0]-nx*wa/2,a[1]-ny*wa/2]])}" fill="${c}"${S}/><circle cx="${f(a[0])}" cy="${f(a[1])}" r="${f(wa/2)}" fill="${c}"${S}/><circle cx="${f(b[0])}" cy="${f(b[1])}" r="${f(wb/2)}" fill="${c}"${S}/>`};
  const shoe=(kn,ft)=>{if(F)return `<ellipse cx="${f(ft[0])}" cy="${f(ft[1]+.8)}" rx="3.3" ry="2.3" fill="#fff" stroke="#dccbd0" stroke-width=".8"/>`;const vx=ft[0]-kn[0],vy=ft[1]-kn[1],L=Math.hypot(vx,vy)||1,f0=[vy/L,-vx/L],ta=(m.toe||0)*k*D,ff=[f0[0]*Math.cos(ta)-f0[1]*Math.sin(ta),f0[0]*Math.sin(ta)+f0[1]*Math.cos(ta)];return limb(ad(ft,ff,-1.3),ad(ft,ff,4.2),4.8,4,'#fff','#dccbd0')};
@@ -586,7 +586,7 @@ function rToday(){
   <button class="ghost" style="margin-top:8px;background:none;color:var(--mute)" data-act="detail" data-w="${w.id}" data-len="${len}">See all moves</button></div></div>`;
  }else{
   card=`<div class="hero"><div class="art" style="background:var(--lil2)">${fig('cp')}${fig('hs')}${fig('qs')}</div><div class="body"><span class="tag">${doneToday.length?'Done today · nice work':'Rest day'}</span><h2>${doneToday.length?'You showed up today':'Recover and recharge'}</h2><p class="meta">Nothing planned today. Feel like moving anyway?</p>
-  <div class="pick">${W.map(w=>`<button data-act="detail" data-w="${w.id}" style="background:${w.c}">${esc(w.n)}</button>`).join('')}</div></div></div>`;
+  <div class="pick">${W.map(w=>`<button data-act="detail" data-w="${w.id}">${esc(w.n)}</button>`).join('')}</div></div></div>`;
  }
  let nxt='';for(let i=1;i<=7;i++){const j=(di+i)%7;if(st.plan[j]){nxt=`${i===1?'Tomorrow':DAYL[j]}: ${esc(WM[st.plan[j].w].n)}${st.plan[j].t?' at '+t12(st.plan[j].t):''}`;break}}
  const res=sesDraft();
@@ -814,7 +814,7 @@ async function drawShare(){
   const isW=b[0]==='Warm-up'||b[0]==='Cool-down';rows.push({t:isW?b[0].toUpperCase():ms.map(m=>M[m][0]).join(' + ').toUpperCase(),a:isW?ms.length+' moves':b[1]+' rounds',k:isW?'':b[0],m:mu})})});
  const H=pad*2+hdr+rows.reduce((a,r)=>a+(r.h?(shareSet.length>1?64:0):rowH+gap),0)+30;
  const cv=document.createElement('canvas');cv.width=W0;cv.height=H;const c=cv.getContext('2d');
- const BG=D?'rgba(27,23,24,.94)':'rgba(250,248,246,.97)',CARD=D?'#332d2e':'#fff',INK=D?'#fff':'#1f1a1b',SUB=D?'#c9bfbd':'#776e6c',ACC=D?'#e3a3b0':'#6e2433';
+ const BG=D?'rgba(27,23,24,.94)':'rgba(250,248,246,.97)',CARD=D?'#332d2e':'#fff',INK=D?'#fff':'#1f1a1b',SUB=D?'#c9bfbd':'#776e6c',ACC=D?'#b3a9ff':'#5b4cf0';
  rr(c,0,0,W0,H,40);c.fillStyle=BG;c.fill();
  const now=new Date();let y=pad+8;
  c.fillStyle=ACC;c.font='700 26px "Inter Tight", sans-serif';c.fillText(now.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}).toUpperCase(),pad+14,y+26);
@@ -1192,6 +1192,106 @@ button.holding::after{background:rgba(110,36,51,.28)}
 .dfeel{grid-column:1/-1;margin:8px 2px 2px;font-size:14px;line-height:1.4}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  .week,.hero,.stat,.wcard,.mv,.lr,.mvc,.plc,.set2,.cal,.bars,.pb,details.h,.empty,.prow,.opt,.note,.set,.tabs,.psheet,.sheet .pn{background:rgba(255,255,255,.9)}
+}
+</style>
+<style id="modern">
+/* ---------- 2026 refresh: clear Liquid Glass, ink + violet ----------
+   Brighter colour field behind everything; panels are clear glass with a light-catching
+   rim (bright top-left and bottom-right edges); primary actions are dark ink glass;
+   one soft violet accent for progress, labels and selection. */
+:root{
+ --ink:#15131a;--mute:#6b6674;--line:rgba(21,19,26,.08);
+ --rose:#5b4cf0;--rose2:rgba(91,76,240,.12);--lil:#5b4cf0;--lil2:rgba(91,76,240,.1);
+ --acc:linear-gradient(135deg,#8b7dff,#5b4cf0);
+ --amb:radial-gradient(60% 42% at 6% 2%,rgba(255,180,150,.55),transparent 70%),
+       radial-gradient(55% 40% at 100% 10%,rgba(175,160,255,.55),transparent 70%),
+       radial-gradient(60% 45% at 90% 78%,rgba(140,200,255,.45),transparent 70%),
+       radial-gradient(65% 45% at 4% 96%,rgba(255,180,210,.55),transparent 70%),#f4f1f7;
+ --gf:linear-gradient(140deg,rgba(255,255,255,.5),rgba(255,255,255,.16));
+ --gr:linear-gradient(140deg,rgba(255,255,255,.98),rgba(255,255,255,.3) 28%,rgba(255,255,255,.08) 58%,rgba(255,255,255,.7));
+ --gb:blur(14px) saturate(190%);
+ --gs:inset 0 1px 1px rgba(255,255,255,.75),0 10px 30px rgba(55,40,90,.09),0 1px 3px rgba(55,40,90,.05);
+}
+body{background:#f4f1f7}
+h1,h2,h3,.num{font-weight:600;letter-spacing:-.03em}
+.view h1{font-size:36px}
+.hero h2{font-size:28px}.wcard h3{font-size:20px}
+
+/* clear glass surfaces */
+.week,.hero,.stat,.wcard,.mv,.lr,.mvc,.plc,.set2,.cal,.bars,.pb,details.h,.empty,.prow,.opt,.note,.set,.rnd.cur,.wkn,.bwc,.rnx,.rring,.psheet{
+ border:1px solid transparent;background:var(--gf) padding-box,var(--gr) border-box;
+ -webkit-backdrop-filter:var(--gb);backdrop-filter:var(--gb);box-shadow:var(--gs)}
+.hero{border-radius:32px}.hero .art{margin:7px 7px 0;border-radius:26px}
+.wcard{border-radius:28px}.wcard .ph{border-radius:20px}
+.mv,.stat,.week,.cal,.bars,.bwc,.note,.plc{border-radius:26px}
+.hero .wkn,.plc .wkn{background:rgba(255,255,255,.32) padding-box,var(--gr) border-box;box-shadow:inset 0 1px 1px rgba(255,255,255,.7)}
+.plc.on{box-shadow:var(--gs),0 0 0 2px var(--rose)}
+.rnd{background:rgba(255,255,255,.22)}
+
+/* glass controls: clear capsules */
+.ib,.clk,.note button,.feel button,.filt button:not(.on),.nav2 .back,.pfoot .back,.ck,.pick button,.ghost,.sw,.dm,textarea,.seg,.chip,.ppill,.bwf{
+ border:1px solid transparent;background:linear-gradient(140deg,rgba(255,255,255,.62),rgba(255,255,255,.26)) padding-box,var(--gr) border-box;
+ -webkit-backdrop-filter:var(--gb);backdrop-filter:var(--gb);box-shadow:inset 0 1px 1px rgba(255,255,255,.8),0 4px 14px rgba(55,40,90,.07)}
+.sw{color:var(--rose)}.dm{color:var(--ink)}
+.chip{color:var(--ink);font-weight:600;box-shadow:inset 0 1px 1px rgba(255,255,255,.8)}
+.wcard .chip{background:rgba(255,255,255,.4) padding-box,var(--gr) border-box}
+.seg{box-shadow:inset 0 1px 3px rgba(55,40,90,.08)}
+.seg button.on{background:linear-gradient(180deg,#fff,rgba(255,255,255,.82));box-shadow:inset 0 1px 0 #fff,0 4px 14px rgba(55,40,90,.12)}
+.filt button.on,.feel button.on{color:#fff;border:1px solid transparent;
+ background:radial-gradient(120% 80% at 30% 0%,rgba(255,255,255,.5),rgba(255,255,255,0) 55%) padding-box,linear-gradient(135deg,rgba(150,136,255,.82),rgba(98,82,240,.78)) padding-box,var(--gr) border-box;
+ -webkit-backdrop-filter:var(--gb);backdrop-filter:var(--gb);text-shadow:0 1px 2px rgba(40,20,120,.25);
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.7),inset 0 -6px 12px rgba(70,50,200,.18),0 6px 18px rgba(91,76,240,.28)}
+.done .ck,.lr.done .ck{background:var(--acc);border-color:transparent;color:#fff}
+
+/* primary actions: tinted Liquid Glass. Violet glass you can see the colour field through,
+   a soft specular glow across the top, a bright light-catching rim and a coloured halo */
+.pri,.pnx{color:#fff;border:1px solid transparent;text-shadow:0 1px 2px rgba(40,20,120,.28);
+ background:radial-gradient(120% 90% at 25% -10%,rgba(255,255,255,.42),rgba(255,255,255,0) 50%) padding-box,
+  radial-gradient(90% 70% at 85% 120%,rgba(255,170,220,.45),rgba(255,170,220,0) 60%) padding-box,
+  linear-gradient(135deg,rgba(128,112,255,.86),rgba(84,66,232,.84)) padding-box,
+  linear-gradient(140deg,rgba(255,255,255,.95),rgba(255,255,255,.3) 30%,rgba(255,255,255,.1) 60%,rgba(255,255,255,.65)) border-box;
+ -webkit-backdrop-filter:blur(14px) saturate(200%);backdrop-filter:blur(14px) saturate(200%);
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.75),inset 0 -8px 16px rgba(70,50,200,.2),0 12px 30px rgba(91,76,240,.32),0 2px 6px rgba(91,76,240,.16)}
+button.holding::after{background:rgba(255,255,255,.35)}
+
+/* week strip, progress and data in the violet accent */
+.wd.pl i{border-color:rgba(21,19,26,.14);background:rgba(255,255,255,.35)}
+.wd.td i{background:rgba(255,255,255,.7);border-color:var(--rose);color:var(--rose)}
+.wd.dn i,.wd.pl.dn i,.wd.td.dn i{background:var(--acc);border-color:transparent;box-shadow:0 4px 12px rgba(91,76,240,.3)}
+.bar{background:rgba(21,19,26,.07)}.bar i{background:var(--acc)}
+.bwplot .ln{stroke:var(--rose)}.bwplot .dt,.bwplot .dt.last{fill:var(--rose)}
+.bwf input::placeholder{color:#aaa3c4}
+.ppill>*+*{border-left-color:rgba(21,19,26,.08)}
+
+/* floating dock: clear lens, active tab is a bright bubble */
+.tabs{border:1px solid transparent;background:linear-gradient(140deg,rgba(255,255,255,.5),rgba(255,255,255,.2)) padding-box,var(--gr) border-box;
+ -webkit-backdrop-filter:blur(16px) saturate(200%);backdrop-filter:blur(16px) saturate(200%);
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.8),0 16px 40px rgba(55,40,90,.16),0 2px 6px rgba(55,40,90,.06)}
+.tabs button{color:#5f5a68}
+.tabs button.on{color:var(--rose);background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.62));box-shadow:inset 0 1px 0 #fff,0 4px 14px rgba(55,40,90,.12)}
+
+/* top bars and sheets */
+.top{background:linear-gradient(rgba(244,241,247,.55),rgba(244,241,247,.15))}
+.sheet{background:rgba(21,19,26,.18)}
+.sheet .pn{border:1px solid transparent;background:linear-gradient(140deg,rgba(255,255,255,.78),rgba(250,248,253,.6)) padding-box,var(--gr) border-box;
+ -webkit-backdrop-filter:blur(20px) saturate(190%);backdrop-filter:blur(20px) saturate(190%);box-shadow:inset 0 1px 1px #fff,0 24px 60px rgba(55,40,90,.22)}
+.toast{border:1px solid transparent;background:linear-gradient(140deg,rgba(255,255,255,.84),rgba(255,255,255,.64)) padding-box,var(--gr) border-box;box-shadow:inset 0 1px 1px #fff,0 14px 36px rgba(55,40,90,.16)}
+.toast::before{background:var(--acc);box-shadow:0 0 0 4px rgba(91,76,240,.14)}
+.toast.hint::before{box-shadow:0 0 0 3px rgba(91,76,240,.14)}
+.toast button{color:var(--rose);background:rgba(91,76,240,.1)}
+
+/* player, rest and love note */
+.pstage{box-shadow:inset 0 0 0 1px rgba(255,255,255,.55)}
+.rring .rt{stroke:rgba(91,76,240,.12)}
+.lvc{border:1px solid transparent;background:linear-gradient(140deg,rgba(255,255,255,.86),rgba(255,255,255,.66)) padding-box,var(--gr) border-box;box-shadow:inset 0 1px 1px #fff,0 24px 60px rgba(55,40,90,.22)}
+.lvh{background:radial-gradient(circle at 35% 30%,#ff8fab,#e8457a 70%);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 20px rgba(232,69,122,.35)}
+.love{background:rgba(21,19,26,.12)}
+
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .week,.hero,.stat,.wcard,.mv,.lr,.mvc,.plc,.set2,.cal,.bars,.pb,details.h,.empty,.prow,.opt,.note,.set,.tabs,.psheet,.sheet .pn,.bwc,.rnx{background:rgba(255,255,255,.9)}
+}
+@media (prefers-reduced-transparency:reduce){
+ .week,.hero,.stat,.wcard,.mv,.lr,.mvc,.plc,.set2,.cal,.bars,.pb,details.h,.empty,.prow,.opt,.note,.set,.tabs,.psheet,.sheet .pn,.bwc,.rnx{background:rgba(255,255,255,.94)}
 }
 </style>
 </body>

@@ -940,7 +940,11 @@ document.addEventListener('click',ev=>{
  else if(a==='next'||a==='prev'||a==='back1'){const S=sesSteps(),cur=S[ses.step];let rest=false;
   if(a==='next'&&cur){const it=ses.items[cur.p];if(it.t==='list')it.rows[cur.i].done=true;else{it.moves[cur.i].log[cur.r].done=true;rest=cur.i===it.moves.length-1&&cur.r<it.rounds-1}}
   ses.step=Math.max(0,Math.min(S.length,ses.step+(a==='next'?1:-1)));saveSes();restStop();$('toast').classList.remove('on');rSess();$('sess').scrollTop=0;if(rest)restStart();if(a==='next')loveCheck()}
- else if(a==='quit'){if(held(b)){restStop();loveHide();clearInterval(clkT);ses=null;$('sess').classList.remove('on');document.body.style.overflow='';document.body.classList.remove('in-ses');$('toast').classList.remove('on');renderAll()}}
+ else if(a==='quit'){$('sheetp').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><h3>Leave this workout?</h3><button class="ib" data-act="closesheet" aria-label="Close">${XI}</button></div>
+  <p class="off" style="margin:2px 0 16px">Your progress is saved, so you can pick up where you left off.</p>
+  <button class="pri" data-act="closesheet">Keep going</button>
+  <button class="ghost" data-act="quitgo" style="margin-top:8px">Leave workout</button>`;$('sheet').classList.add('on')}
+ else if(a==='quitgo'){$('sheet').classList.remove('on');{restStop();loveHide();clearInterval(clkT);ses=null;$('sess').classList.remove('on');document.body.style.overflow='';document.body.classList.remove('in-ses');$('toast').classList.remove('on');renderAll()}}
  else if(a==='feel'){ses.feel=d.v;saveSes();rSess()}
  else if(a==='save')saveWorkout();
  else if(a==='useplan'){applyPlan(d.p);rPlan();window.scrollTo(0,0);toast('Plan set. Your week is ready.')}
@@ -953,7 +957,7 @@ document.addEventListener('click',ev=>{
  else if(a==='del'){if(held(b)){st.hist=st.hist.filter(h=>h.id!==d.id);save();rProgress()}}
 });
 /* Hold-to-confirm: these actions need a 3-second press instead of a double tap */
-const HOLDMSG={noplan:'stop this plan',quit:'leave. Your progress is kept',del:'delete this workout',start:'replace your workout in progress'};
+const HOLDMSG={noplan:'stop this plan',del:'delete this workout',start:'replace your workout in progress'};
 const needsHold=b=>!!b&&!!HOLDMSG[b.dataset.act]&&(b.dataset.act!=='start'||!!sesDraft());
 let holdT=null,holdB=null;
 function held(b){if(b.dataset.held){delete b.dataset.held;return true}if(b.dataset.mute){delete b.dataset.mute;return false}toast('Hold for 3 seconds',1800,'hint');return false}

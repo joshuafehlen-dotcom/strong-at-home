@@ -1237,20 +1237,26 @@ h1,h2,h3,.num{font-weight:600;letter-spacing:-.03em}
 .wcard .chip{background:rgba(255,255,255,.4) padding-box,var(--gr) border-box}
 .seg{box-shadow:inset 0 1px 3px rgba(55,40,90,.08)}
 .seg button.on{background:linear-gradient(180deg,#fff,rgba(255,255,255,.82));box-shadow:inset 0 1px 0 #fff,0 4px 14px rgba(55,40,90,.12)}
-.filt button.on,.feel button.on{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 50%),rgba(21,19,26,.9);color:#fff;
- box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 16px rgba(21,19,26,.2)}
+.filt button.on,.feel button.on{color:#fff;border:1px solid transparent;
+ background:radial-gradient(120% 80% at 30% 0%,rgba(255,255,255,.5),rgba(255,255,255,0) 55%) padding-box,linear-gradient(135deg,rgba(150,136,255,.82),rgba(98,82,240,.78)) padding-box,var(--gr) border-box;
+ -webkit-backdrop-filter:var(--gb);backdrop-filter:var(--gb);text-shadow:0 1px 2px rgba(40,20,120,.25);
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.7),inset 0 -6px 12px rgba(70,50,200,.18),0 6px 18px rgba(91,76,240,.28)}
 .done .ck,.lr.done .ck{background:var(--acc);border-color:transparent;color:#fff}
 
-/* primary actions: dark ink glass with a bright bead along the top */
-.pri,.pnx{color:#fff;border:1px solid rgba(255,255,255,.14);
- background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.04) 48%,rgba(255,255,255,0) 52%),linear-gradient(135deg,rgba(44,40,56,.92),rgba(18,16,24,.94));
- -webkit-backdrop-filter:blur(10px) saturate(160%);backdrop-filter:blur(10px) saturate(160%);
- box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 12px 28px rgba(21,19,26,.24),0 2px 6px rgba(21,19,26,.12)}
-button.holding::after{background:rgba(139,125,255,.35)}
+/* primary actions: tinted Liquid Glass. Violet glass you can see the colour field through,
+   a soft specular glow across the top, a bright light-catching rim and a coloured halo */
+.pri,.pnx{color:#fff;border:1px solid transparent;text-shadow:0 1px 2px rgba(40,20,120,.28);
+ background:radial-gradient(120% 90% at 25% -10%,rgba(255,255,255,.42),rgba(255,255,255,0) 50%) padding-box,
+  radial-gradient(90% 70% at 85% 120%,rgba(255,170,220,.45),rgba(255,170,220,0) 60%) padding-box,
+  linear-gradient(135deg,rgba(128,112,255,.86),rgba(84,66,232,.84)) padding-box,
+  linear-gradient(140deg,rgba(255,255,255,.95),rgba(255,255,255,.3) 30%,rgba(255,255,255,.1) 60%,rgba(255,255,255,.65)) border-box;
+ -webkit-backdrop-filter:blur(14px) saturate(200%);backdrop-filter:blur(14px) saturate(200%);
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.75),inset 0 -8px 16px rgba(70,50,200,.2),0 12px 30px rgba(91,76,240,.32),0 2px 6px rgba(91,76,240,.16)}
+button.holding::after{background:rgba(255,255,255,.35)}
 
 /* week strip, progress and data in the violet accent */
 .wd.pl i{border-color:rgba(21,19,26,.14);background:rgba(255,255,255,.35)}
-.wd.td i{background:var(--ink);border-color:var(--ink)}
+.wd.td i{background:rgba(255,255,255,.7);border-color:var(--rose);color:var(--rose)}
 .wd.dn i,.wd.pl.dn i,.wd.td.dn i{background:var(--acc);border-color:transparent;box-shadow:0 4px 12px rgba(91,76,240,.3)}
 .bar{background:rgba(21,19,26,.07)}.bar i{background:var(--acc)}
 .bwplot .ln{stroke:var(--rose)}.bwplot .dt,.bwplot .dt.last{fill:var(--rose)}

@@ -515,7 +515,7 @@ const XI='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
 /* ---------- state & storage ---------- */
 const KEY='strong-at-home-v1';
-const DEF=()=>({wv:3,updated:0,planId:'',planStart:'',bw:[],bwSkip:'',bwAsked:'',prefs:{len:30,unit:'lb',rest:60,time:'07:00'},plan:{},swaps:{},last:{},hist:[]});
+const DEF=()=>({wv:3,updated:0,planId:'',planStart:'',bw:[],bwSkip:'',bwAsked:'',prefs:{len:30,unit:'lb',rest:60,time:'07:00'},plan:{},wk:null,swaps:{},last:{},hist:[]});
 function norm(s){
  const d=DEF();if(!s||typeof s!=='object')return d;
  const o={wv:3,updated:+s.updated||0,planId:typeof s.planId==='string'?s.planId:'',prefs:Object.assign(d.prefs,s.prefs||{}),plan:{},swaps:{},last:{},hist:[]};
@@ -523,6 +523,7 @@ function norm(s){
  for(const k in pl){const p=pl[k];if(/^[0-6]$/.test(k)&&p&&WM[p.w])o.plan[k]={w:p.w,t:/^\d\d:\d\d$/.test(p.t)?p.t:'07:00',len:p.len==60?60:30}}
  o.planStart=o.planId?(/^\d{4}-\d\d-\d\d$/.test(s.planStart)?s.planStart:ymd(monOf(new Date()))):'';
  if(!o.planId)o.plan={};
+ o.wk=null;if(o.planId&&s.wk&&/^\d{4}-\d\d-\d\d$/.test(s.wk.mon)&&s.wk.plan&&typeof s.wk.plan==='object'){const q={};for(const k in s.wk.plan){const p=s.wk.plan[k];if(/^[0-6]$/.test(k)&&p&&WM[p.w])q[k]={w:p.w,t:/^\d\d:\d\d$/.test(p.t)?p.t:'07:00',len:p.len==60?60:30}}o.wk={mon:s.wk.mon,plan:q}}
  if(s.wv===3)for(const k in (s.swaps||{}))if(M[s.swaps[k]])o.swaps[k]=s.swaps[k];
  for(const k in (s.last||{}))if(M[k])o.last[k]=String(s.last[k]).slice(0,8);
  const okD=x=>/^\d{4}-\d\d-\d\d$/.test(x);o.bw=Array.isArray(s.bw)?s.bw.filter(e=>e&&okD(e.d)&&+e.v>0&&(e.u==='lb'||e.u==='kg')).map(e=>({d:e.d,v:+e.v,u:e.u})).slice(-520):[];o.bwSkip=okD(s.bwSkip)?s.bwSkip:'';o.bwAsked=okD(s.bwAsked)?s.bwAsked:'';
@@ -565,15 +566,21 @@ let toastT;function toast(html,ms=2200,cls=''){const t=$('toast');t.innerHTML=ht
 const slot=(wid,key,def)=>st.swaps[wid+'|'+key]||def;
 const weekCount=mon=>{const a=ymd(mon),b=ymd(addD(mon,7));return st.hist.filter(h=>h.d>=a&&h.d<b).length};
 const goal=()=>Object.keys(st.plan).length;
+/* This week's schedule: the plan, plus any one-off moves made this week (they reset on Monday) */
+const thisMon=()=>ymd(monOf(new Date()));
+const wp=()=>st.wk&&st.wk.mon===thisMon()?st.wk.plan:st.plan;
+function moveDay(from,to){if(!st.wk||st.wk.mon!==thisMon())st.wk={mon:thisMon(),plan:JSON.parse(JSON.stringify(st.plan))};const q=st.wk.plan,a=q[from],b=q[to];if(!a)return;if(b)q[from]=b;else delete q[from];q[to]=a;save()}
+/* planned days this week that haven't been done yet (a past day counts as done if any workout was logged that day) */
+function openDays(){const mon=monOf(new Date()),td=ymd(new Date()),done=new Set(st.hist.map(x=>x.d)),q=wp();return Object.keys(q).map(Number).filter(i=>{const k=ymd(addD(mon,i));return k!==td&&!(k<td&&done.has(k))}).sort((a,b)=>a-b)}
 function streak(){const g=goal();if(!g)return 0;let m=monOf(new Date()),s=0;if(weekCount(m)<g)m=addD(m,-7);while(weekCount(m)>=g&&s<520){s++;m=addD(m,-7)}return s}
 
 /* ---------- Today ---------- */
-let todayLen=null;
+let todayLen=null,moveOpen=false;
 function rToday(){
- const now=new Date(),di=dow(now),td=ymd(now),p=st.plan[di],h=now.getHours();
+ const now=new Date(),di=dow(now),td=ymd(now),q=wp(),p=q[di],h=now.getHours();
  const greet=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
  const mon=monOf(now),done=new Set(st.hist.map(x=>x.d));
- let wk='';for(let i=0;i<7;i++){const d=addD(mon,i),k=ymd(d);wk+=`<div class="wd ${done.has(k)?'dn':''} ${st.plan[i]?'pl':''} ${k===td?'td':''}">${DAYS[i][0]}<i>${d.getDate()}</i></div>`}
+ let wk='';for(let i=0;i<7;i++){const d=addD(mon,i),k=ymd(d);wk+=`<div class="wd ${done.has(k)?'dn':''} ${q[i]?'pl':''} ${k===td?'td':''}">${DAYS[i][0]}<i>${d.getDate()}</i></div>`}
  const g=goal(),wc=weekCount(mon),sk=streak();
  let card='';const doneToday=st.hist.filter(x=>x.d===td);
  if(p){
@@ -583,12 +590,15 @@ function rToday(){
   <div class="chips">${eqOf(w).map(e=>`<span class="chip">${EQ[e]}</span>`).join('')}</div>
   <div class="seg" role="group" aria-label="Workout length"><button data-act="tlen" data-v="30" class="${len==30?'on':''}">30 min</button><button data-act="tlen" data-v="60" class="${len==60?'on':''}">60 min</button></div>
   <button class="pri" data-act="start" data-w="${w.id}" data-len="${len}">${doneToday.length?'Do it again':'Start workout'}</button>
-  <button class="ghost" style="margin-top:8px;background:none;color:var(--mute)" data-act="detail" data-w="${w.id}" data-len="${len}">See all moves</button></div></div>`;
+  <button class="ghost" style="margin-top:8px;background:none;color:var(--mute)" data-act="detail" data-w="${w.id}" data-len="${len}">See all moves</button>
+  ${doneToday.length||di===6?'':`<button class="ghost" style="margin-top:4px;background:none;color:var(--mute)" data-act="movemenu" aria-expanded="${moveOpen}">Move to another day</button>
+  ${moveOpen?`<div class="pick" role="group" aria-label="Move this workout to">${[1,2,3,4,5,6].map(i=>di+i).filter(j=>j<7).map(j=>`<button data-act="moveto" data-d="${j}" aria-label="${q[j]?'Swap with '+DAYL[j]+': '+esc(WM[q[j].w].n):'Move to '+DAYL[j]}">${DAYS[j]}${q[j]?' · swap':''}</button>`).join('')}</div><p class="off" style="margin:8px 0 0">Just for this week. Your plan stays the same.</p>`:''}`}</div></div>`;
  }else{
-  card=`<div class="hero"><div class="art" style="background:var(--lil2)">${fig('cp')}${fig('hs')}${fig('qs')}</div><div class="body"><span class="tag">${doneToday.length?'Done today · nice work':'Rest day'}</span><h2>${doneToday.length?'You showed up today':'Recover and recharge'}</h2><p class="meta">Nothing planned today. Feel like moving anyway?</p>
+  card=`<div class="hero"><div class="art" style="background:var(--lil2)">${fig('cp')}${fig('hs')}${fig('qs')}</div><div class="body"><span class="tag">${doneToday.length?'Done today · nice work':'Rest day'}</span><h2>${doneToday.length?'You showed up today':'Recover and recharge'}</h2><p class="meta">${doneToday.length?'Nothing else planned today.':'Nothing planned today. Feel like moving anyway?'}</p>
+  ${!doneToday.length&&openDays().length?`<div class="lbl" style="margin:12px 0 0">Do one of this week's workouts today</div><div class="pick" role="group" aria-label="Move a workout from this week to today">${openDays().map(j=>`<button data-act="movehere" data-d="${j}" aria-label="${j<di?'Missed '+DAYL[j]:DAYL[j]}: ${esc(WM[q[j].w].n)}">${j<di?'Missed ':''}${DAYS[j]} · ${esc(WM[q[j].w].n)}</button>`).join('')}</div><div class="lbl" style="margin:14px 0 0">Or pick any workout</div>`:''}
   <div class="pick">${W.map(w=>`<button data-act="detail" data-w="${w.id}">${esc(w.n)}</button>`).join('')}</div></div></div>`;
  }
- let nxt='';for(let i=1;i<=7;i++){const j=(di+i)%7;if(st.plan[j]){nxt=`${i===1?'Tomorrow':DAYL[j]}: ${esc(WM[st.plan[j].w].n)}${st.plan[j].t?' at '+t12(st.plan[j].t):''}`;break}}
+ let nxt='';for(let i=1;i<=7;i++){const j=(di+i)%7,z=di+i<7?q:st.plan;if(z[j]){nxt=`${i===1?'Tomorrow':DAYL[j]}: ${esc(WM[z[j].w].n)}${z[j].t?' at '+t12(z[j].t):''}`;break}}
  const res=sesDraft();
  if(!st.planId){
   $('v-today').innerHTML=`<p class="hello">${greet}</p><h1>${now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</h1>
@@ -862,8 +872,8 @@ const PM=Object.fromEntries(PLANS.map(p=>[p.id,p]));
 const LVL=['','Gentle','Moderate','Intense'];
 let planFilter=0;
 const seqOf=p=>Object.keys(p.d).map(Number).sort((a,b)=>a-b).map(k=>p.d[k]);
-function setDays(days){const p=PM[st.planId];if(!p)return;const sq=seqOf(p),old=st.plan;st.plan={};days.sort((a,b)=>a-b).forEach((d,j)=>{const x=sq[j%sq.length];st.plan[d]={w:x[0],t:(old[d]&&old[d].t)||st.prefs.time,len:x[1]}});save()}
-function applyPlan(id){const p=PM[id];if(!p)return;if(st.planId!==id)st.planStart=ymd(monOf(new Date()));st.planId=id;st.plan={};for(const k in p.d)st.plan[k]={w:p.d[k][0],t:st.prefs.time,len:p.d[k][1]};save()}
+function setDays(days){const p=PM[st.planId];if(!p)return;st.wk=null;const sq=seqOf(p),old=st.plan;st.plan={};days.sort((a,b)=>a-b).forEach((d,j)=>{const x=sq[j%sq.length];st.plan[d]={w:x[0],t:(old[d]&&old[d].t)||st.prefs.time,len:x[1]}});save()}
+function applyPlan(id){const p=PM[id];if(!p)return;if(st.planId!==id)st.planStart=ymd(monOf(new Date()));st.planId=id;st.plan={};st.wk=null;for(const k in p.d)st.plan[k]={w:p.d[k][0],t:st.prefs.time,len:p.d[k][1]};save()}
 function rPlan(){
  const cur=PM[st.planId];
  const card=(p,ed)=>{const on=st.planId===p.id,dd=ed?Object.fromEntries(Object.entries(st.plan).map(([k,v])=>[k,[v.w,v.len]])):p.d,ws=[...new Set(Object.values(dd).map(x=>x[0]))],hrs=Object.values(dd).reduce((a,x)=>a+x[1],0);
@@ -892,7 +902,7 @@ function rProgress(){
  const now=new Date(),td=ymd(now),done=new Set(st.hist.map(h=>h.d));
  const mStart=new Date(now.getFullYear(),now.getMonth()+calOff,1),mDays=new Date(mStart.getFullYear(),mStart.getMonth()+1,0).getDate();
  let cal=DAYS.map(d=>`<div class="h">${d[0]}</div>`).join('')+'<div></div>'.repeat(dow(mStart));
- for(let i=1;i<=mDays;i++){const d=new Date(mStart.getFullYear(),mStart.getMonth(),i),k=ymd(d);cal+=`<div class="c ${done.has(k)?'dn':''} ${!done.has(k)&&k>=td&&st.plan[dow(d)]?'pl':''} ${k===td?'td':''}">${i}</div>`}
+ for(let i=1;i<=mDays;i++){const d=new Date(mStart.getFullYear(),mStart.getMonth(),i),k=ymd(d);cal+=`<div class="c ${done.has(k)?'dn':''} ${!done.has(k)&&k>=td&&(k<ymd(addD(monOf(now),7))?wp():st.plan)[dow(d)]?'pl':''} ${k===td?'td':''}">${i}</div>`}
  const mk=ymd(mStart).slice(0,7),inMonth=st.hist.filter(h=>h.d.slice(0,7)===mk);
  const g=goal(),mon=monOf(now);let bars='';
  for(let i=7;i>=0;i--){const m=addD(mon,-7*i),c=weekCount(m),mx=Math.max(g,7);bars+=`<div><em>${c||''}</em><i class="${g&&c>=g?'met':''}" style="height:${Math.max(4,c/mx*100)}%"></i>${i?m.getMonth()+1+'/'+m.getDate():'Now'}</div>`}
@@ -947,8 +957,11 @@ document.addEventListener('click',ev=>{
  else if(a==='quitgo'){$('sheet').classList.remove('on');{restStop();loveHide();clearInterval(clkT);ses=null;$('sess').classList.remove('on');document.body.style.overflow='';document.body.classList.remove('in-ses');$('toast').classList.remove('on');renderAll()}}
  else if(a==='feel'){ses.feel=d.v;saveSes();rSess()}
  else if(a==='save')saveWorkout();
+ else if(a==='movemenu'){moveOpen=!moveOpen;rToday()}
+ else if(a==='moveto'){const di=dow(new Date()),to=+d.d,sw=!!wp()[to];moveDay(di,to);moveOpen=false;todayLen=null;rToday();toast(sw?`Swapped with ${DAYL[to]}`:`Moved to ${DAYL[to]}`)}
+ else if(a==='movehere'){const di=dow(new Date()),fr=+d.d;moveDay(fr,di);todayLen=null;rToday();window.scrollTo(0,0);toast(`${DAYL[fr]}'s workout is now today`)}
  else if(a==='useplan'){applyPlan(d.p);rPlan();window.scrollTo(0,0);toast('Plan set. Your week is ready.')}
- else if(a==='noplan'){if(held(b)){st.planId='';st.planStart='';st.plan={};save();rPlan()}}
+ else if(a==='noplan'){if(held(b)){st.planId='';st.planStart='';st.plan={};st.wk=null;save();rPlan()}}
  else if(a==='pfilt'){planFilter=+d.v;rPlan()}
  else if(a==='pday'){const i=+d.d,ds=Object.keys(st.plan).map(Number),max=Object.keys((PM[st.planId]||{d:{}}).d).length,nx=ds.includes(i)?ds.filter(x=>x!==i):ds.concat(i);if(!nx.length){toast('Keep at least one workout day');return}if(nx.length>max){toast(`This plan is ${max} days a week. Tap a day to remove it first.`,3000);return}setDays(nx);rPlan()}
  else if(a==='plen'){st.plan[d.d].len=+d.v;save();rPlan()}

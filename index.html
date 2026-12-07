@@ -507,6 +507,8 @@ const repsTxt=r=>isNum(r)||/^\d+(-\d+)+$/.test(r)?r+' reps':r;
 /* Pyramid reps like '12-10-8' or '10-8-6 / leg': one number per round */
 const repsAt=(r,i)=>{const m=String(r).match(/^(\d+(?:-\d+)+)(.*)$/);if(!m)return String(r);const a=m[1].split('-');return a[Math.min(i,a.length-1)]+m[2]};
 const eqOf=w=>[...new Set(wMoves(w).flatMap(x=>M[x.def][1].split('')).concat('w'))].sort((a,b)=>'dbsw'.indexOf(a)-'dbsw'.indexOf(b));
+/* small tag on buttons that must be held for 3 seconds; its ring fills while held */
+const HOLDK='<span class="hk" aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><circle class="hr" cx="8" cy="8" r="6"/></svg>Hold 3s</span>';
 const SWAPI='<svg viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h13M17 20l4-4-4-4M21 16H8"/></svg>';
 const IGI='<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>';
 const CHK='<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>';
@@ -589,7 +591,7 @@ function rToday(){
   <span class="tag">${doneToday.length?'Done today · nice work':'Today · Week '+weekNo()+(p.t?' · '+t12(p.t):'')}</span><h2>${esc(w.n)}</h2><p class="meta">${esc(w.f)}</p><div class="wkn">${wkNote(weekNo())}</div>
   <div class="chips">${eqOf(w).map(e=>`<span class="chip">${EQ[e]}</span>`).join('')}</div>
   <div class="seg" role="group" aria-label="Workout length"><button data-act="tlen" data-v="30" class="${len==30?'on':''}">30 min</button><button data-act="tlen" data-v="60" class="${len==60?'on':''}">60 min</button></div>
-  <button class="pri" data-act="start" data-w="${w.id}" data-len="${len}">${doneToday.length?'Do it again':'Start workout'}</button>
+  <button class="pri" data-act="start" data-w="${w.id}" data-len="${len}" ${sesDraft()?'aria-label="Start over, hold for 3 seconds"':''}>${doneToday.length?'Do it again':'Start workout'}${sesDraft()?HOLDK:''}</button>
   <button class="ghost" style="margin-top:8px;background:none;color:var(--mute)" data-act="detail" data-w="${w.id}" data-len="${len}">See all moves</button>
   ${doneToday.length||di===6?'':`<button class="ghost" style="margin-top:4px;background:none;color:var(--mute)" data-act="movemenu" aria-expanded="${moveOpen}">Move to another day</button>
   ${moveOpen?`<div class="pick" role="group" aria-label="Move this workout to">${[1,2,3,4,5,6].map(i=>di+i).filter(j=>j<7).map(j=>`<button data-act="moveto" data-d="${j}" aria-label="${q[j]?'Swap with '+DAYL[j]+': '+esc(WM[q[j].w].n):'Move to '+DAYL[j]}">${DAYS[j]}${q[j]?' · swap':''}</button>`).join('')}</div><p class="off" style="margin:8px 0 0">Just for this week. Your plan stays the same.</p>`:''}`}</div></div>`;
@@ -639,7 +641,7 @@ function rDetail(){
  <div class="lbl">Warm-up</div>${WARM.map((x,i)=>row('w'+i,x[0],x[1])).join('')}
  ${bl.map(b=>`<div class="bh"><span class="bl2">${LET[b.bi]}</span><b>${b.kind}</b><span>${b.rounds} rounds</span></div>${b.moves.map(x=>row(x.key,x.def,x.reps,x.lab)).join('')}`).join('')}
  <div class="lbl">Cool-down</div>${COOL.map((x,i)=>row('c'+i,x[0],x[1])).join('')}
- <div class="sticky"><button class="pri" data-act="start" data-w="${w.id}" data-len="${detLen}">Start ${detLen}-minute workout</button></div></div>`;
+ <div class="sticky"><button class="pri" data-act="start" data-w="${w.id}" data-len="${detLen}" ${sesDraft()?'aria-label="Start over, hold for 3 seconds"':''}>Start ${detLen}-minute workout${sesDraft()?HOLDK:''}</button></div></div>`;
 }
 
 /* ---------- Swap sheet ---------- */
@@ -883,7 +885,7 @@ function rPlan(){
   <div class="mw ${ed?'ed':''}">${DAYS.map((d,i)=>{const x=dd[i],in_=`<span>${d[0]}</span><i style="background:${x?WM[x[0]].c:'transparent'}">${x?x[1]:ed?'+':''}</i>`;return ed?`<button class="${x?'':'r'}" data-act="pday" data-d="${i}" aria-pressed="${!!x}" aria-label="${DAYL[i]}${x?': '+esc(WM[x[0]].n):': rest day'}">${in_}</button>`:`<div class="${x?'':'r'}">${in_}</div>`}).join('')}</div>
   ${ed?`<div class="dl">${DAYS.map((d,i)=>dd[i]?`<div><b>${d}</b><span>${esc(WM[dd[i][0]].n)}</span><em>${dd[i][1]} min</em></div>`:'').join('')}</div><p class="off" style="margin:8px 0 10px">${(()=>{const mx=Object.keys(p.d).length,n=Object.keys(dd).length;return n<mx?`${n} of ${mx} days picked. Tap a + to add a day.`:`This plan is ${mx} days a week. To move a day, tap it to remove it, then tap a new day.`})()}</p>`:''}
   ${ed?'':`<div class="chips" style="margin:10px 0 12px">${ws.map(w=>`<span class="chip" style="background:${WM[w].c}">${esc(WM[w].n)}</span>`).join('')}</div>`}
-  ${on?`<button class="ghost" data-act="noplan" style="background:none;color:var(--mute)">Stop this plan</button>`:`<button class="ghost" data-act="useplan" data-p="${p.id}">Choose this plan</button>`}</div>`};
+  ${on?`<button class="ghost" data-act="noplan" style="background:none;color:var(--mute)" aria-label="Stop this plan, hold for 3 seconds">Stop this plan${HOLDK}</button>`:`<button class="ghost" data-act="useplan" data-p="${p.id}">Choose this plan</button>`}</div>`};
  const list=PLANS.filter(p=>p!==cur&&(!planFilter||p.i===planFilter));
  $('v-plan').innerHTML=`<p class="hello">${cur?esc(cur.n)+' · Week '+weekNo()+' · '+PH[phaseOf(weekNo())]:goal()+' workouts a week'}</p><h1>${cur?'Your plan':'Choose your plan'}</h1>
  ${cur?`${card(cur,1)}<div class="sec">Other plans</div>`:''}
@@ -916,7 +918,7 @@ function rProgress(){
  <div class="sec">Calendar</div><div class="cal"><div class="calh"><button class="ib" data-act="cal" data-v="-1" aria-label="Previous month">${BACK}</button><b>${mStart.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button class="ib" data-act="cal" data-v="1" aria-label="Next month" style="transform:scaleX(-1)">${BACK}</button></div><div class="calg">${cal}</div><p class="off" style="margin:8px 0 0;text-align:center">${inMonth.length} workout${inMonth.length===1?'':'s'} this month</p></div>
  <div class="sec">Last 8 weeks</div><div class="bars">${bars}</div>
  <div class="sec">Strength</div>${pbs.length?pbs.map(k=>`<div class="pb"><b>${esc(M[k][0])}</b><span>Best ${esc(best[k].b)} · last ${esc(best[k].l)} ${st.prefs.unit}</span></div>`).join(''):'<div class="empty">Log a weight during a workout and your best lifts show up here.</div>'}
- <div class="sec">History</div>${hist.length?hist.map(h=>`<details class="h"><summary><b>${esc(WM[h.w].n)}</b><span>${pd(h.d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})} · ${esc(h.min)} min${h.feel?' · '+esc(h.feel):''}</span></summary>${(h.log||[]).filter(x=>M[x.m]).map(x=>`<div class="hl">${esc(M[x.m][0])}<span>${x.s.filter(s=>s[1]).length}×${esc(x.r)}${x.s.some(s=>s[0])?' · '+x.s.map(s=>esc(s[0]||'–')).join(' / '):''}</span></div>`).join('')}${h.note?`<div class="hl"><i>${esc(h.note)}</i></div>`:''}<div style="display:flex;justify-content:space-between;align-items:center">${Array.isArray(h.bl)?`<button class="del" style="color:var(--lil)" data-act="sharehist" data-d="${esc(h.d)}">Share day</button>`:'<span></span>'}<button class="del" data-act="del" data-id="${esc(h.id)}">Delete</button></div></details>`).join(''):'<div class="empty">Finished workouts land here with every set and weight.</div>'}
+ <div class="sec">History</div>${hist.length?hist.map(h=>`<details class="h"><summary><b>${esc(WM[h.w].n)}</b><span>${pd(h.d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})} · ${esc(h.min)} min${h.feel?' · '+esc(h.feel):''}</span></summary>${(h.log||[]).filter(x=>M[x.m]).map(x=>`<div class="hl">${esc(M[x.m][0])}<span>${x.s.filter(s=>s[1]).length}×${esc(x.r)}${x.s.some(s=>s[0])?' · '+x.s.map(s=>esc(s[0]||'–')).join(' / '):''}</span></div>`).join('')}${h.note?`<div class="hl"><i>${esc(h.note)}</i></div>`:''}<div style="display:flex;justify-content:space-between;align-items:center">${Array.isArray(h.bl)?`<button class="del" style="color:var(--lil)" data-act="sharehist" data-d="${esc(h.d)}">Share day</button>`:'<span></span>'}<button class="del" data-act="del" data-id="${esc(h.id)}" aria-label="Delete this workout, hold for 3 seconds">Delete${HOLDK}</button></div></details>`).join(''):'<div class="empty">Finished workouts land here with every set and weight.</div>'}
  <p class="sync">${syncMsg}</p>`;
 }
 
@@ -973,8 +975,8 @@ document.addEventListener('click',ev=>{
 const HOLDMSG={noplan:'stop this plan',del:'delete this workout',start:'replace your workout in progress'};
 const needsHold=b=>!!b&&!!HOLDMSG[b.dataset.act]&&(b.dataset.act!=='start'||!!sesDraft());
 let holdT=null,holdB=null;
-function held(b){if(b.dataset.held){delete b.dataset.held;return true}if(b.dataset.mute){delete b.dataset.mute;return false}toast('Hold for 3 seconds',1800,'hint');return false}
-function holdEnd(){if(!holdB)return;const b=holdB;holdB=null;b.classList.remove('holding');if(holdT){clearTimeout(holdT);holdT=null;b.dataset.mute='1';toast('Hold for 3 seconds',1800,'hint')}setTimeout(()=>{delete b.dataset.mute},500)}
+function held(b){if(b.dataset.held){delete b.dataset.held;return true}if(b.dataset.mute){delete b.dataset.mute;return false}toast('Press and hold for 3 seconds to '+(HOLDMSG[b.dataset.act]||'confirm'),2200,'hint');return false}
+function holdEnd(){if(!holdB)return;const b=holdB;holdB=null;b.classList.remove('holding');if(holdT){clearTimeout(holdT);holdT=null;b.dataset.mute='1';toast('Keep holding for 3 seconds to '+(HOLDMSG[b.dataset.act]||'confirm'),2200,'hint')}setTimeout(()=>{delete b.dataset.mute},500)}
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-act]');if(!needsHold(b))return;holdEnd();holdB=b;b.classList.add('holding');$('toast').classList.remove('on');
  holdT=setTimeout(()=>{holdT=null;b.classList.remove('holding');$('toast').classList.remove('on');try{navigator.vibrate&&navigator.vibrate(40)}catch(_){}b.dataset.held='1';b.dataset.mute='1';b.click()},3000)});
 ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,holdEnd));
@@ -1469,6 +1471,13 @@ border:0;border-radius:999px;padding:5px;gap:0;
  .tabs,.ib,.nav2 .back,.pfoot .back,.clk,.toast,.ghost,.rnx{background:rgba(255,255,255,.95)}
  .psheet,.sheet .pn,.lvc{background:#fff}
 }
+/* hold-to-confirm tag */
+.hk{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:2px 8px 2px 5px;border-radius:999px;font:600 11px/1.5 var(--sf);letter-spacing:.01em;vertical-align:middle;opacity:.75;background:color-mix(in srgb,currentColor 12%,transparent)}
+.hk svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;transform:rotate(-90deg)}
+.hk circle{opacity:.3}.hk .hr{opacity:1;stroke-dasharray:37.7;stroke-dashoffset:37.7;stroke-linecap:round}
+button.holding .hk{opacity:1}button.holding .hk .hr{animation:hkfill 3s linear forwards}
+@keyframes hkfill{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){button.holding .hk .hr{animation:none;stroke-dashoffset:0}}
 </style>
 </body>
 </html>

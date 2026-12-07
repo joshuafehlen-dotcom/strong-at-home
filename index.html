@@ -759,13 +759,13 @@ function rSess(){
  const rr=it.t==='block'?repsAt(x.reps,cur.r):String(x.reps),reps=isNum(rr)?`<div><b>${rr}</b><small>reps</small></div>`:`<div><b class="tx">${esc(rr)}</b></div>`;
  let load='',ex='';
  if(it.t==='block'){const l=x.log[cur.r];
-  if(eq.includes('d'))load=`<label><input class="w" inputmode="decimal" data-mi="${cur.i}" data-r="${cur.r}" value="${esc(l.w)}" placeholder="${esc(st.last[x.m]||'0')}" aria-label="${esc(M[x.m][0])} weight"><small>${u}</small></label>`;
+  if(eq.includes('d'))load=`<label><input class="w" inputmode="decimal" data-mi="${cur.i}" data-r="${cur.r}" value="${esc(l.w)}" placeholder="0" aria-label="${esc(M[x.m][0])} weight"><small>${u}</small></label>`;
   else if(eq.includes('b'))load=`<label><select class="bl" data-mi="${cur.i}" data-r="${cur.r}" aria-label="${esc(M[x.m][0])} band">${['','Light','Medium','Heavy','Extra heavy'].map(b=>`<option value="${b}" ${b===l.w?'selected':''}>${b||'Band…'}</option>`).join('')}</select></label>`;
   if(st.last[x.m])ex+=`<span class="lt">Last time: ${esc(st.last[x.m])}${eq.includes('d')?' '+u:''}</span>`}
  ex=ex||'<span></span>';
  if(M[x.def][3].length)ex+=`<button class="sw" data-act="swap" data-key="${x.key}" data-def="${x.def}" ${it.t==='list'?`data-row="${cur.i}"`:`data-mi="${cur.i}"`} data-from="sess" aria-label="Swap ${esc(M[x.m][0])}">${SWAPI}Swap</button>`;
  const nx=S[k+1],rest=it.t==='block'&&cur.i===it.moves.length-1&&cur.r<it.rounds-1;
- const upNext=nx?`${rest?'Rest, then up next':'Up next'}<b>${esc(M[stepMove(nx).m][0])}</b>`:`Last one<b>Finish strong!</b>`;
+ const upNext=nx?`Up next<b>${esc(M[stepMove(nx).m][0])}</b>`:`Last one<b>Finish strong!</b>`;
  el.innerHTML=head+`<div class="pstage" style="background:${w.c}">${fig(x.m)}</div><div class="psheet">
  <div class="pst">${stage}</div><h1 class="pname">${esc(M[x.m][0])}</h1><p class="pcue">${esc(M[x.m][2])}</p>${FEEL[x.m]?`<p class="pfeel"><b>Feel it:</b> ${esc(FEEL[x.m])}</p>`:''}
  <div class="ppill">${reps}${load}</div><div class="pex">${ex}</div>
@@ -782,10 +782,15 @@ function finishHTML(w){
  <button class="ghost igs" data-act="share">${IGI}Share to Instagram</button>
  <div class="sticky"><button class="pri" data-act="save">Save workout</button><button class="ghost" style="margin-top:8px;background:none;color:var(--mute)" data-act="back1">Back to cool-down</button></div>`;
 }
+/* A weight (or band) typed for a set carries forward to the later sets of the same move, in this block and
+   any later block, unless she has typed a different value there herself. */
+function setLoad(mi,r,v){const p=ses.page,me=ses.items[p].moves[mi],l=me.log[r];l.w=v;l.a=false;
+ ses.items.forEach((it,q)=>{if(q<p||it.t!=='block')return;it.moves.forEach(x=>{if(x.m!==me.m)return;x.log.forEach((y,j)=>{if((q>p||j>r)&&!y.done&&(y.w===''||y.a)){y.w=v;y.a=v!==''}})})});saveSes()}
 /* Rest: a full-screen glass countdown between rounds. It closes by itself when the
    time is up, or on Skip. Timed from the clock so a locked screen doesn't stall it. */
 function restStop(){clearInterval(restT);restT=null;$('rest').classList.remove('on')}
 function restStart(){
+ return; /* rest breaks are turned off: the workout goes straight to the next set */
  if(!st.prefs.rest||!ses)return;restStop();$('toast').classList.remove('on');
  const tot=st.prefs.rest,end=Date.now()+tot*1000,S=sesSteps(),cur=S[ses.step],C=2*Math.PI*54;
  const nx=cur&&stepMove(cur),it=cur&&ses.items[cur.p];
@@ -893,7 +898,6 @@ function rPlan(){
  <p class="off" style="text-align:center">Switch plans any time. Your history and weights stay. You can still pick 30 or 60 minutes on the day.</p>
  <div class="sec">Settings</div>
  <div class="set2"><span>Workout time</span><input type="time" data-pref="time" value="${esc(st.prefs.time)}" aria-label="Workout time" style="width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px;padding:0 10px"></div>
- <div class="set2"><span>Rest timer between sets</span><select data-pref="rest" aria-label="Rest timer">${[[0,'Off'],[45,'45 sec'],[60,'60 sec'],[90,'90 sec']].map(([v,l])=>`<option value="${v}" ${st.prefs.rest==v?'selected':''}>${l}</option>`).join('')}</select></div>
  <div class="set2"><span>Reset swapped moves</span><button class="ghost" data-act="resetswaps" style="min-height:40px">Reset</button></div>
  <p class="sync">${syncMsg}</p>`;
 }
@@ -984,12 +988,12 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('button.holding'
 $('sheet').addEventListener('click',ev=>{if(ev.target.id==='sheet'){$('sheet').classList.remove('on');swapCtx=null}});
 document.addEventListener('input',ev=>{
  const t=ev.target;
- if(t.matches('input.w')&&ses){ses.items[ses.page].moves[+t.dataset.mi].log[+t.dataset.r].w=t.value.trim().slice(0,8);saveSes()}
+ if(t.matches('input.w')&&ses){setLoad(+t.dataset.mi,+t.dataset.r,t.value.trim().slice(0,8))}
  else if(t.id==='note'&&ses){ses.note=t.value;saveSes()}
 });
 document.addEventListener('change',ev=>{
  const t=ev.target;
- if(t.matches('select.bl')&&ses){ses.items[ses.page].moves[+t.dataset.mi].log[+t.dataset.r].w=t.value;saveSes()}
+ if(t.matches('select.bl')&&ses){setLoad(+t.dataset.mi,+t.dataset.r,t.value)}
  else if(t.dataset.pw!=null){st.plan[t.dataset.pw].w=t.value;save();rPlan()}
  else if(t.dataset.pt!=null){if(/^\d\d:\d\d$/.test(t.value)){st.plan[t.dataset.pt].t=t.value;save();rPlan()}}
  else if(t.dataset.pref==='time'){if(/^\d\d:\d\d$/.test(t.value)){st.prefs.time=t.value;for(const k in st.plan)st.plan[k].t=t.value;save()}}

@@ -1298,5 +1298,143 @@ button.holding::after{background:rgba(255,255,255,.35)}
  .week,.hero,.stat,.wcard,.mv,.lr,.mvc,.plc,.set2,.cal,.bars,.pb,details.h,.empty,.prow,.opt,.note,.set,.tabs,.psheet,.sheet .pn,.bwc,.rnx{background:rgba(255,255,255,.94)}
 }
 </style>
+<style id="liquid">
+/* ---------- iOS 26 Liquid Glass ----------
+   Follows Apple's layering: the content layer (cards, lists, charts) is solid and calm, like an
+   inset-grouped iOS list; Liquid Glass is only for the controls that float above it (tab bar,
+   round toolbar buttons, the player bar, sheets, toasts). Glass is nearly clear: a light blur and
+   a colour boost of what's underneath, a thin bright rim, specular glints where light hits the
+   top-left and bottom-right edges, and a soft inner glow where the lens edge bends the light.
+   San Francisco on Apple devices, system colours, capsule controls, large bold titles. */
+:root{
+ --ink:#000;--mute:rgba(60,60,67,.6);--line:rgba(60,60,67,.12);--fill:rgba(118,118,128,.12);
+ --rose:#6a4cf5;--rose2:rgba(106,76,245,.12);--lil:#6a4cf5;--lil2:rgba(106,76,245,.1);
+ --acc:#6a4cf5;--card:#fff;--bg:#f2f2f7;
+ --amb:radial-gradient(130% 360px at 50% -80px,rgba(160,140,255,.30),rgba(160,140,255,0) 70%) no-repeat,#f2f2f7;
+ --sf:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;
+ --sfd:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter Tight","Inter",system-ui,sans-serif;
+ --lg:blur(7px) saturate(190%) brightness(1.08);
+ --lgf:rgba(255,255,255,.22);
+ --lgs:inset 0 0 0 .5px rgba(255,255,255,.7),
+       inset 1.5px 1.5px 1px -1px rgba(255,255,255,1),
+       inset -1.5px -1.5px 1px -1px rgba(255,255,255,.85),
+       inset 0 0 16px rgba(255,255,255,.35),
+       inset 0 -10px 18px -14px rgba(0,0,0,.08),
+       0 8px 28px rgba(0,0,0,.09),0 1px 4px rgba(0,0,0,.05);
+}
+html,body{background:var(--bg)}
+body{font-family:var(--sf);color:var(--ink);-webkit-font-smoothing:antialiased;
+ background:radial-gradient(120% 340px at 50% -60px,rgba(168,150,255,.28),rgba(168,150,255,0) 70%) no-repeat,var(--bg)}
+h1,h2,h3,.num,.pri,.tt,.clk,.pname{font-family:var(--sfd)}
+h1,h2,h3{font-weight:700;letter-spacing:-.01em}
+.num{font-weight:600;letter-spacing:-.02em}
+.view h1{font-size:34px;line-height:1.12;letter-spacing:.005em}
+.hero h2{font-size:26px}.wcard h3{font-size:19px;font-weight:600}
+.meta,.off{color:var(--mute)}
+
+/* iOS section headers: bold title case, not shouty small caps */
+.sec{font:700 22px/1.2 var(--sfd);letter-spacing:-.005em;text-transform:none;color:var(--ink);margin:28px 4px 10px}
+.hello,.tag,.lbl{font:600 13px/1.3 var(--sf);letter-spacing:-.005em;text-transform:none;color:var(--mute)}
+.lbl{margin:22px 4px 8px}
+.stat>span:first-child{font:600 15px/1.3 var(--sf);letter-spacing:-.01em;text-transform:none;color:var(--rose)}
+.stat b{font-family:var(--sfd);font-weight:700}
+.pst,.rlbl{font:600 13px/1.3 var(--sf);letter-spacing:-.005em;text-transform:none;color:var(--rose)}
+.rnx span{font-size:13px;letter-spacing:-.005em;text-transform:none}
+.tag{color:var(--rose)}
+
+/* ---- content layer: solid, inset-grouped ---- */
+.week,.hero,.stat,.wcard,.mv,.lr,.mvc,.plc,.set2,.cal,.bars,.pb,details.h,.empty,.prow,.opt,.set,.bwc,.rring{
+ background:#fff;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+.hero{border-radius:28px}.hero .art{margin:6px 6px 0;border-radius:22px}
+.wcard{border-radius:26px}.wcard .ph,.mv .ph,.lr .ph,.mvc .ph,.opt .ph{border-radius:18px}
+.mv,.lr,.mvc,.opt,.set2,.prow{border-radius:22px}
+.stat,.week,.cal,.bars,.bwc,.plc,.empty{border-radius:26px}
+.note{background:var(--lil2);border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:22px}
+.wkn,.hero .wkn,.plc .wkn{background:var(--bg);box-shadow:none;border:0;color:var(--mute)}
+.plc.on{box-shadow:0 0 0 2.5px var(--rose)}
+.rnd{background:var(--bg)}
+.pstage{box-shadow:none}
+
+/* ---- system fills for in-content controls ---- */
+.chip,.wcard .chip{background:var(--fill);color:rgba(60,60,67,.85);border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font-weight:600}
+.seg{background:var(--fill);border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:3px;gap:0}
+.seg button{border-radius:999px;font-weight:600}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04),inset 0 0 0 .5px rgba(0,0,0,.04)}
+.filt button:not(.on),.feel button:not(.on),.pick button,.note button{background:var(--fill);border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--ink)}
+.filt button.on,.feel button.on{background:var(--rose);color:#fff;border:0;text-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 4px 12px rgba(106,76,245,.25)}
+.sw,.dm{background:var(--fill);border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.sw{color:var(--rose)}.dm{color:var(--ink)}
+textarea{background:var(--bg);border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.ppill,.bwf{background:var(--bg);border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.ppill>*+*{border-left-color:var(--line)}
+.ck{border:2px solid rgba(60,60,67,.22);background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.done .ck,.lr.done .ck{background:var(--rose);border-color:var(--rose);color:#fff}
+.bar{background:var(--fill)}.bar i{background:var(--rose)}
+.wd.pl i{border-color:rgba(60,60,67,.18);background:transparent}
+.wd.td i{background:#fff;border-color:var(--rose);color:var(--rose)}
+.wd.dn i,.wd.pl.dn i,.wd.td.dn i{background:var(--rose);border-color:transparent;box-shadow:none}
+.rring .rt{stroke:var(--fill)}
+
+/* ---- buttons ----
+   Primary = Apple's prominent glass: tint-coloured glass with the same white specular rim.
+   Secondary = clear glass capsule. */
+.pri,.pnx{color:#fff;border:0;text-shadow:none;border-radius:999px;font:600 17px var(--sfd);letter-spacing:-.01em;
+ background:radial-gradient(130% 100% at 50% -30%,rgba(255,255,255,.35),rgba(255,255,255,0) 55%),rgba(106,76,245,.94);
+ -webkit-backdrop-filter:var(--lg);backdrop-filter:var(--lg);
+ box-shadow:inset 0 0 0 .5px rgba(255,255,255,.45),inset 1.5px 1.5px 1px -1px rgba(255,255,255,.95),inset -1.5px -1.5px 1px -1px rgba(255,255,255,.6),
+  inset 0 0 14px rgba(255,255,255,.2),0 8px 22px rgba(106,76,245,.3),0 1px 3px rgba(0,0,0,.08)}
+.pri{min-height:52px}
+.ghost{color:var(--rose);border:0;border-radius:999px;font-weight:600;background:var(--lgf);-webkit-backdrop-filter:var(--lg);backdrop-filter:var(--lg);box-shadow:var(--lgs)}
+button.holding::after{background:rgba(255,255,255,.3)}
+.del,.ghost.del{color:#ff3b30}
+
+/* ---- Liquid Glass control layer ---- */
+.ib,.nav2 .back,.pfoot .back,.clk,.toast{
+ border:0;background:var(--lgf);-webkit-backdrop-filter:var(--lg);backdrop-filter:var(--lg);box-shadow:var(--lgs);color:var(--ink)}
+.ib{width:44px;height:44px}
+.clk{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;padding:6px 12px}
+
+/* tab bar: a floating capsule of glass; the selected tab sits in a brighter bubble */
+.tabs{bottom:max(10px,calc(env(safe-area-inset-bottom) - 6px));width:min(440px,calc(100% - 28px));
+border:0;border-radius:999px;padding:5px;gap:0;
+ background:rgba(255,255,255,.28);-webkit-backdrop-filter:blur(10px) saturate(190%) brightness(1.08);backdrop-filter:blur(10px) saturate(190%) brightness(1.08);
+ box-shadow:var(--lgs)}
+.tabs button{color:var(--ink);font:600 10px/1.2 var(--sf);letter-spacing:.01em;padding:7px 0 6px;gap:3px;border-radius:999px;background:transparent;box-shadow:none}
+.tabs button.on{color:var(--rose);background:rgba(118,118,128,.14);box-shadow:none}
+.tabs svg{width:25px;height:25px;stroke-width:1.9}
+
+/* top bar: content softly blurs away under the floating buttons (scroll edge effect) */
+.top{background:linear-gradient(rgba(242,242,247,.94) 40%,rgba(242,242,247,0));
+ -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+ -webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent);padding-bottom:16px}
+.tt{font:600 17px var(--sfd);letter-spacing:-.01em}
+
+/* player bar: a large glass panel floating over the demo */
+.psheet{border:0;border-radius:34px;background:rgba(255,255,255,.62);
+ -webkit-backdrop-filter:blur(18px) saturate(190%) brightness(1.05);backdrop-filter:blur(18px) saturate(190%) brightness(1.05);box-shadow:var(--lgs)}
+.pfoot{border-top-color:var(--line)}
+.rnx{border:0;background:var(--lgf);-webkit-backdrop-filter:var(--lg);backdrop-filter:var(--lg);box-shadow:var(--lgs)}
+
+/* sheets float inset from the screen edges, iOS 26 style */
+.sheet{background:rgba(0,0,0,.16);-webkit-backdrop-filter:none;backdrop-filter:none}
+.sheet .pn{border:0;border-radius:38px;margin:0 8px max(8px,env(safe-area-inset-bottom));width:calc(100% - 16px);
+ background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(24px) saturate(190%) brightness(1.05);backdrop-filter:blur(24px) saturate(190%) brightness(1.05);
+ box-shadow:var(--lgs),0 20px 60px rgba(0,0,0,.18)}
+.toast{border-radius:999px;font-weight:600;background:rgba(255,255,255,.6)}
+.toast::before{background:var(--rose);box-shadow:none}
+.toast button{color:var(--rose);background:var(--fill)}
+.lvc{border:0;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);box-shadow:var(--lgs),0 20px 60px rgba(0,0,0,.18)}
+.love{background:rgba(0,0,0,.14)}
+
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .tabs,.ib,.nav2 .back,.pfoot .back,.clk,.toast,.ghost,.rnx{background:rgba(255,255,255,.92)}
+ .psheet,.sheet .pn,.lvc{background:rgba(255,255,255,.97)}
+}
+@media (prefers-reduced-transparency:reduce){
+ .tabs,.ib,.nav2 .back,.pfoot .back,.clk,.toast,.ghost,.rnx{background:rgba(255,255,255,.95)}
+ .psheet,.sheet .pn,.lvc{background:#fff}
+}
+</style>
 </body>
 </html>

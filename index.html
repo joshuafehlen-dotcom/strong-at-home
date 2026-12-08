@@ -456,7 +456,7 @@ const SS='Superset',CI='Circuit';
 const W=[
  {id:'sculpt',g:'Full body',n:'Full Body Strength',f:'Squat, hinge, push, pull and press: every muscle, start to finish',c:'#ecdfdf',b:[[SS,[3,4],[['gs','12'],['br','10']]],[SS,[3,4],[['rd','12'],['fp','10']]],[CI,[2,3],[['rl','10 / leg'],['sp','10'],['dbg','10 / side']]],[CI,[0,3],[['th','12'],['rr','8 / side'],['mc','20']]]]},
  {id:'step',g:'Full body',n:'Sweat & Burn',f:'Full-body HIIT circuits: jumps, burpees and the step to get your heart racing',c:'#efdcd5',b:[[CI,[3,4],[['sqj','12'],['mc','30'],['skt','20']]],[CI,[3,4],[['stt','30'],['th','12'],['bp','8']]],[SS,[0,3],[['sk','12 / leg'],['ipu','12']]],[CI,[0,3],[['jj','40'],['st','20'],['sqj','10']]]]},
- {id:'band',g:'Full body',n:'Low Impact Sculpt',f:'Pilates-inspired toning with slow, controlled reps and no jumping',c:'#e2e6da',b:[[SS,[3,4],[['bsq','15'],['bpa','15']]],[SS,[3,4],[['bgb','20'],['blr','12']]],[CI,[2,3],[['bdk','15 / leg'],['bd','10 / side'],['fl','30']]],[SS,[0,3],[['lw','10 / side'],['spk','20 sec / side']]]]},
+ {id:'band',g:'Full body',n:'Low Impact Sculpt',f:'Pilates-inspired toning with slow, controlled reps and no jumping',c:'#e2e6da',b:[[SS,[3,4],[['sus','15'],['bpa','15']]],[SS,[3,4],[['gb','20'],['lr','12']]],[CI,[2,3],[['dk','15 / leg'],['dbg','10 / side'],['fl','30']]],[SS,[0,3],[['lw','10 / side'],['spk','20 sec / side']]]]},
  {id:'glutes',g:'Lower body',n:'Glutes & Hamstrings',f:'Hip thrusts, deadlifts and split squats to build and lift',c:'#eee3d8',b:[[SS,[3,4],[['ht','12'],['sus','12']]],[SS,[3,4],[['rd','12'],['bss','10 / leg']]],[CI,[2,3],[['sld','8 / leg'],['dk','15 / leg'],['hgb','15']]],[SS,[0,3],[['cr','10 / leg'],['gb','20']]]]},
  {id:'legs',g:'Lower body',n:'Leg Day',f:'Quads, inner thighs and calves with squats, lunges and step-ups',c:'#eee7d6',b:[[SS,[3,4],[['gs','12'],['cfr','15']]],[SS,[3,4],[['su','10 / leg'],['sus','12']]],[CI,[2,3],[['rl','10 / leg'],['cr','10 / leg'],['sqj','10']]],[SS,[0,3],[['bss','10 / leg'],['spl','10 / leg']]]]},
  {id:'arms',g:'Upper body',n:'Upper Body Sculpt',f:'Arms, back and shoulders in one balanced session',c:'#e8dfe4',b:[[SS,[3,4],[['br','12'],['ap','10']]],[SS,[3,4],[['bc','12'],['ok','12']]],[CI,[2,3],[['pu','10'],['lr','12'],['pl','30 sec']]],[SS,[0,3],[['rr','8 / side'],['ham','12']]]]},
@@ -474,7 +474,8 @@ const HOLD=new Set(['pl','spk']),FAST=new Set(['jj','sj','mh','hk','mc','stt','s
 const phaseOf=wk=>(wk-1)%4;
 const bump=(r,ph)=>{if(ph!==1&&ph!==2)return r;const m=String(r).match(/^(\d+)(.*)$/);if(!m)return r;const n=+m[1],u=/sec/.test(m[2])||n>=30?5:n>=10?2:1;return Math.max(n+u*ph,Math.round(n*(1+.15*ph)/u)*u)+m[2]};
 const altFor=(w,def,reps,used)=>{const eq=eqOf(w),hold=/sec/.test(reps),uni=/\//.test(reps);
- return M[def][3].find(a=>M[a][1].split('').every(c=>eq.includes(c))&&!used.has(a)&&HOLD.has(a)===hold&&UNI.has(a)===uni&&FAST.has(a)===FAST.has(def))||def};
+ /* band moves come last, so swapped-in moves stay mostly dumbbell and bodyweight (about 20% band overall) */
+ return [...M[def][3]].sort((a,b)=>M[a][1].includes('b')-M[b][1].includes('b')).find(a=>M[a][1].split('').every(c=>eq.includes(c))&&!used.has(a)&&HOLD.has(a)===hold&&UNI.has(a)===uni&&FAST.has(a)===FAST.has(def))||def};
 const pyr=(def,reps,rounds)=>{if(rounds<2||!M[def][1].includes('d')||FAST.has(def)||HOLD.has(def))return reps;const m=String(reps).match(/^(\d+)(.*)$/);if(!m||/sec/.test(m[2]))return reps;
  let top=+m[1];if(!m[2]&&top<12)top=12;if(top<10)return reps;const a=rounds>=4?[top+3,top,top-2,top-4]:[top,top-2,top-4].slice(0,rounds);return a.map(n=>Math.max(5,n)).join('-')+m[2]};
 const blocksFor=(w,len,wk=1)=>{const ph=phaseOf(wk),used=new Set(wMoves(w).map(x=>x.def));
@@ -512,6 +513,7 @@ const HOLDK='<span class="hk" aria-hidden="true"><svg viewBox="0 0 16 16"><circl
 const SWAPI='<svg viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h13M17 20l4-4-4-4M21 16H8"/></svg>';
 const IGI='<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>';
 const CHK='<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>';
+const LISTI='<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".6" fill="currentColor"/><circle cx="4.5" cy="12" r=".6" fill="currentColor"/><circle cx="4.5" cy="18" r=".6" fill="currentColor"/></svg>';
 const BACK='<svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>';
 const XI='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
@@ -744,13 +746,27 @@ const elapsed=()=>{const s=Math.floor((Date.now()-ses.start)/1000);return Math.f
 function tickClk(){const c=$('clk');if(c&&ses)c.textContent=elapsed()}
 const sesSteps=()=>{const S=[];ses.items.forEach((it,p)=>{if(it.t==='list')it.rows.forEach((x,i)=>S.push({p,i}));else for(let r=0;r<it.rounds;r++)it.moves.forEach((x,i)=>S.push({p,i,r}))});return S};
 const stepMove=x=>{const it=ses.items[x.p];return it.t==='list'?it.rows[x.i]:it.moves[x.i]};
+/* The whole workout as a list, opened from the list button during a workout. Tap a move to jump to it;
+   Continue goes back to where she was. Nothing is ended or lost. */
+function sesListHTML(S,k){
+ const idx=(p,i,r)=>S.findIndex(x=>x.p===p&&x.i===i&&(r==null||x.r===r));
+ const chip=(j,done,lab)=>`<button class="sl-c ${done?'dn':''} ${j===k?'cu':''}" data-act="sesgo" data-s="${j}" aria-label="${lab}${done?', done':''}${j===k?', current':''}">${done?CHK:''}${j===k&&!done?'<i></i>':''}</button>`;
+ let h='';ses.items.forEach((it,p)=>{
+  if(it.t==='list'){h+=`<div class="lbl">${esc(it.title)}</div>`+it.rows.map((x,i)=>{const j=idx(p,i);return `<div class="sl ${j===k?'on':''}"><button class="sl-n" data-act="sesgo" data-s="${j}"><b>${esc(M[x.m][0])}</b><span>${esc(repsTxt(String(x.reps)))}</span></button>${chip(j,x.done,esc(M[x.m][0]))}</div>`}).join('')}
+  else{h+=`<div class="bh"><span class="bl2">${LET[it.bi]}</span><b>${it.kind}</b><span>${it.rounds} rounds</span></div>`+it.moves.map((x,i)=>{const fr=x.log.findIndex(l=>!l.done),j0=idx(p,i,fr<0?0:fr),on=S[k]&&S[k].p===p&&S[k].i===i;
+   return `<div class="sl ${on?'on':''}"><button class="sl-n" data-act="sesgo" data-s="${j0}"><b>${esc(M[x.m][0])}</b><span>${esc(repsTxt(String(x.reps)))}${x.log.some(l=>l.w)?' · '+esc(x.log.map(l=>l.w).filter(Boolean).pop())+(M[x.m][1].includes('d')?' '+st.prefs.unit:''):''}</span></button><span class="sl-r">${x.log.map((l,r)=>chip(idx(p,i,r),l.done,esc(M[x.m][0])+' round '+(r+1))).join('')}</span></div>`}).join('')}});
+ const left=S.length-k;
+ return `<div class="wrap" style="padding-bottom:120px"><p class="off" style="margin:4px 0 6px">Tap any move to jump to it. Your workout keeps going.</p>${h}</div>
+ <div class="sticky"><button class="pri" data-act="seslist">Continue workout</button></div>`;
+}
 function rSess(){
  const w=WM[ses.wid],S=sesSteps(),N=S.length,el=$('sess');
  if(ses.step==null){const k=S.findIndex(x=>x.p===ses.page);ses.step=ses.page>=ses.items.length||k<0?N:k}
  ses.step=Math.max(0,Math.min(N,ses.step));const k=ses.step,cur=S[k];ses.page=cur?cur.p:ses.items.length;
  el.classList.toggle('play',!!cur);
  const it=cur&&ses.items[cur.p];
- const head=`<div class="pg"><i style="width:${Math.min(100,k/N*100)}%"></i></div><div class="top"><button class="ib" data-act="quit" aria-label="Leave workout">${XI}</button><div class="tt">${it?(it.t==='list'?esc(it.title):'Block '+LET[it.bi]):'All done'}</div><span class="clk" id="clk">${elapsed()}</span></div>`;
+ const head=`<div class="pg"><i style="width:${Math.min(100,k/N*100)}%"></i></div><div class="top"><button class="ib" data-act="quit" aria-label="Leave workout">${XI}</button><div class="tt">${ses.list?'Your workout':it?(it.t==='list'?esc(it.title):'Block '+LET[it.bi]):'All done'}</div><span class="clk" id="clk">${elapsed()}</span>${cur?`<button class="ib" data-act="seslist" aria-pressed="${!!ses.list}" aria-label="${ses.list?'Back to the current move':'See all moves in this workout'}">${ses.list?BACK:LISTI}</button>`:''}</div>`;
+ if(ses.list&&cur){el.classList.remove('play');el.innerHTML=head+sesListHTML(S,k);return}
  if(!cur){el.innerHTML=head+`<div class="wrap" style="padding-bottom:20px">${finishHTML(w)}</div>`;return}
  const x=stepMove(cur),u=st.prefs.unit,eq=M[x.m][1];
 
@@ -961,6 +977,8 @@ document.addEventListener('click',ev=>{
   <button class="pri" data-act="closesheet">Keep going</button>
   <button class="ghost" data-act="quitgo" style="margin-top:8px">Leave workout</button>`;$('sheet').classList.add('on')}
  else if(a==='quitgo'){$('sheet').classList.remove('on');{restStop();loveHide();clearInterval(clkT);ses=null;$('sess').classList.remove('on');document.body.style.overflow='';document.body.classList.remove('in-ses');$('toast').classList.remove('on');renderAll()}}
+ else if(a==='seslist'){ses.list=!ses.list;saveSes();rSess();$('sess').scrollTop=0}
+ else if(a==='sesgo'){const j=+d.s;if(j>=0){ses.step=j;ses.list=false;saveSes();restStop();rSess();$('sess').scrollTop=0}}
  else if(a==='feel'){ses.feel=d.v;saveSes();rSess()}
  else if(a==='save')saveWorkout();
  else if(a==='movemenu'){moveOpen=!moveOpen;rToday()}
@@ -1475,6 +1493,15 @@ border:0;border-radius:999px;padding:5px;gap:0;
  .tabs,.ib,.nav2 .back,.pfoot .back,.clk,.toast,.ghost,.rnx{background:rgba(255,255,255,.95)}
  .psheet,.sheet .pn,.lvc{background:#fff}
 }
+/* workout list during a session */
+.sl{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:4px 6px 4px 4px;margin-bottom:8px}
+.sl.on{box-shadow:inset 0 0 0 2px var(--acc)}
+.sl-n{flex:1;min-width:0;text-align:left;background:none;box-shadow:none;padding:8px 10px;min-height:48px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.sl-n b{font:600 16px var(--sf);color:var(--ink)}.sl-n span{font-size:13px;color:var(--mute);margin-top:2px}
+.sl-r{display:flex;gap:6px;flex:none}
+.sl-c{width:34px;height:34px;min-height:34px;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--fill);box-shadow:none;flex:none}
+.sl-c svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.sl-c.dn{background:var(--acc)}.sl-c.cu{box-shadow:inset 0 0 0 2px var(--acc)}.sl-c i{width:8px;height:8px;border-radius:50%;background:var(--acc)}
 /* hold-to-confirm tag */
 .hk{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:2px 8px 2px 5px;border-radius:999px;font:600 11px/1.5 var(--sf);letter-spacing:.01em;vertical-align:middle;opacity:.75;background:color-mix(in srgb,currentColor 12%,transparent)}
 .hk svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;transform:rotate(-90deg)}

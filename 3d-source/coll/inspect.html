@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><body>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/examples/jsm/":"../node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as E from '../src/engine.js';
+await E.init('../woman-hq.glb');
+const out={meshes:[],bones:[]};
+E.engine.root.traverse(o=>{if(o.isMesh)out.meshes.push({name:o.name,skinned:!!o.isSkinnedMesh,n:o.geometry.attributes.position.count,attrs:Object.keys(o.geometry.attributes),bones:o.skeleton?o.skeleton.bones.length:0});if(o.isBone)out.bones.push(o.name+'<'+(o.parent&&o.parent.name))});
+const m=[];E.engine.root.traverse(o=>{if(o.isSkinnedMesh)m.push(o)});
+const sk=m[0];const cnt={};const si=sk.geometry.attributes.skinIndex,sw=sk.geometry.attributes.skinWeight;
+for(let i=0;i<si.count;i++){let b=-1,bw=-1;for(let k=0;k<4;k++){const w=sw.getComponent(i,k);if(w>bw){bw=w;b=si.getComponent(i,k)}}const nm=sk.skeleton.bones[b].name;cnt[nm]=(cnt[nm]||0)+1}
+out.dom=cnt;window.OUT=out;document.title='done';
+</script></body></html>

@@ -1,0 +1,23 @@
+lw | Lateral band walk | band | app cue: Band above your knees, stay low, step wide side to side
+fp | Floor press | dumbbell | app cue: Lie back, press up, lower until elbows touch the floor
+pu | Push-up | bodyweight | app cue: Body in one long line, chest to the floor
+kp | Knee push-up | bodyweight | app cue: Knees down, body straight from knees to head
+ipu | Incline push-up | step | app cue: Hands on the step, lower your chest to the edge
+br | Bent-over row | dumbbell | app cue: Flat back, pull elbows to your pockets and squeeze
+sar | Single-arm row | dumbbell | app cue: Brace a hand on your front knee, row to your hip
+bro | Seated band row | band | app cue: Band around your feet, pull your elbows back, squeeze
+sp | Shoulder press | dumbbell | app cue: Stand tall, brace, press overhead without arching
+ap | Arnold press | dumbbell | app cue: Start palms facing you, rotate out as you press
+lr | Lateral raise | dumbbell | app cue: Soft elbows, lift to shoulder height, lower slowly
+blr | Band lateral raise | band | app cue: Stand on the band, lift your arms out to the sides
+fr | Front raise | dumbbell | app cue: Lift straight out in front to shoulder height
+bc | Bicep curl | dumbbell | app cue: Elbows pinned to your sides, curl and lower slowly
+bbc | Band curl | band | app cue: Stand on the band, curl up, control the way down
+ok | Overhead triceps extension | dumbbell | app cue: One dumbbell in both hands, elbows point up
+tkb | Triceps kickback | dumbbell | app cue: Hinge forward, elbows high, straighten your arms back
+bpa | Band pull-apart | band | app cue: Arms straight, pull the band to your chest
+dbg | Dead bug | bodyweight | app cue: Low back pressed down, reach opposite arm and leg
+pl | Forearm plank | bodyweight | app cue: Squeeze your glutes, ribs down, keep breathing
+bd | Bird dog | bodyweight | app cue: Reach opposite arm and leg long, hips level
+mc | Mountain climbers | bodyweight | app cue: Hips low, knees to chest, quick feet
+th | Dumbbell thruster | dumbbell | app cue: Squat, then drive the weights overhead in one move

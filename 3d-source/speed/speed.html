@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><body>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/examples/jsm/":"../node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as E from '../src/engine.js';
+import * as THREE from 'three';
+const q=new URLSearchParams(location.search);
+const mod=await import('../src/moves-'+q.get('mod')+'.js?'+Date.now());mod.default(E);
+await E.init('../woman-hq.glb');
+const ids=q.get('ids').split(','), dt=+q.get('dt')||1/120;
+const names='Hips,Head,Spine2,LeftFoot,RightFoot,LeftToeBase,RightToeBase,LeftHand,RightHand,LeftLeg,RightLeg,LeftForeArm,RightForeArm,LeftArm,RightArm'.split(',');
+const out={};const c=document.createElement('canvas');c.width=40;c.height=60;
+for(const id of ids){const m=mod.SPEC[id];const T=(m.T||2.6)*(m.alt&&m.loop!=='cycle'?2:1);out[id]={T,frames:[]};
+ for(let t=0;t<T+1e-9;t+=dt){E.render(c,id,t);const r={t:+t.toFixed(4)};
+  for(const n of names){const b=E.engine.B[n];if(!b)continue;const v=new THREE.Vector3();b.getWorldPosition(v);r[n]=[v.x,v.y,v.z];}
+  out[id].frames.push(r);}}
+window.OUT=out;document.title='done';
+</script></body></html>

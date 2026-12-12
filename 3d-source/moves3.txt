@@ -1,0 +1,22 @@
+rt | Russian twist | dumbbell | app cue: Lean back, feet down, turn the dumbbell side to side
+ht | Hip thrust | step+dumbbell | app cue: Shoulders on the step, dumbbell on your hips, drive up and squeeze
+bss | Bulgarian split squat | step+dumbbell | app cue: Back foot on the step, lower straight down on the front leg
+cr | Curtsy lunge | dumbbell | app cue: Step one leg back and across, like a curtsy, then stand
+skt | Skaters | bodyweight | app cue: Leap side to side, land soft, swing your arms
+sqj | Squat jumps | bodyweight | app cue: Squat down, jump up, land soft back into the squat
+bp | Burpees | bodyweight | app cue: Hands down, jump back to plank, jump in, stand tall
+st | Plank shoulder taps | bodyweight | app cue: High plank, tap the opposite shoulder, hips stay still
+cru | Crunches | bodyweight | app cue: Knees bent, lift your shoulders, ribs toward hips
+bcy | Bicycle crunches | bodyweight | app cue: Elbow toward the opposite knee, other leg reaches long
+lgr | Leg raises | bodyweight | app cue: Low back pressed down, lift straight legs, lower slowly
+fl | Flutter kicks | bodyweight | app cue: Legs long and low, small quick kicks, back pressed down
+spk | Side plank | bodyweight | app cue: Elbow under shoulder, hips lifted, body in one line
+ham | Hammer curl | dumbbell | app cue: Palms facing in, curl up, elbows stay by your sides
+ur | Upright row | dumbbell | app cue: Lead with your elbows, lift the weights to your chest
+rr | Renegade row | dumbbell | app cue: High plank on the dumbbells, row one side at a time
+cfr | Calf raises | dumbbell | app cue: Rise onto your toes, pause, lower slowly
+blp | Band lat pulldown | band | app cue: Arms overhead, pull the band apart and down to your chest
+pr | Dumbbell pullover | dumbbell | app cue: Lie back, arms long, lower the weight behind your head
+cp | Child’s pose | bodyweight | app cue: Sink your hips to your heels and breathe long
+hs | Seated hamstring stretch | bodyweight | app cue: Sit tall, reach for your toes, soften into it
+qs | Standing quad stretch | bodyweight | app cue: Hold one foot behind you, knees together

@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><body>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/examples/jsm/":"../node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as E from '../src/engine.js';
+import * as THREE from 'three';
+const q=new URLSearchParams(location.search);
+const mod=await import('../src/moves-'+q.get('mod')+'.js?'+Date.now());mod.default(E);
+await E.init('../woman-hq.glb');
+const ids=q.get('ids').split(','), secs=q.get('s').split(',').map(Number);
+const names=(q.get('names')||'Hips,Head,Spine,LeftFoot,RightFoot,LeftToeBase,RightToeBase,LeftHand,RightHand,LeftLeg,RightLeg,LeftUpLeg,RightUpLeg,LeftArm,RightArm,LeftForeArm,RightForeArm').split(',');
+const out={};const c=document.createElement('canvas');c.width=60;c.height=80;
+const root=E.engine.root; let scene=root; while(scene.parent) scene=scene.parent;
+const skinned=[]; root.traverse(o=>{if(o.isSkinnedMesh||o.isMesh)skinned.push(o)});
+let band=null; scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()===0xd9546d)band=o});
+for(const id of ids){out[id]=[];
+ for(const s of secs){E.render(c,id,s);const r={t:s};
+  for(const n of names){const b=E.engine.B[n];if(!b)continue;const v=new THREE.Vector3();b.getWorldPosition(v);r[n]=[v.x,v.y,v.z].map(x=>+x.toFixed(3));}
+  if(band&&band.visible&&q.get('band')){const p=band.geometry.attributes.position.array;const nseg=p.length/3/27;r.band=[];
+   for(let k=0;k<nseg;k++){const ring=j=>{const a=new THREE.Vector3();for(let i=0;i<9;i++){const o=(k*27+j*9+i)*3;a.x+=p[o];a.y+=p[o+1];a.z+=p[o+2]}return a.multiplyScalar(1/9)};
+    const p1=ring(0),p2=ring(2),L=p1.distanceTo(p2);const rc=new THREE.Raycaster(p1,p2.clone().sub(p1).normalize(),0,L);
+    const hits=rc.intersectObjects(skinned,false).map(h=>{
+      // nearest bone to hit
+      let best='',bd=9;for(const n of Object.keys(E.engine.B)){const v=new THREE.Vector3();E.engine.B[n].getWorldPosition(v);const d=v.distanceTo(h.point);if(d<bd){bd=d;best=n}}
+      return (h.distance/L).toFixed(2)+'@'+best+'['+[h.point.x,h.point.y,h.point.z].map(x=>x.toFixed(3))+']'});
+    r.band.push({p1:[p1.x,p1.y,p1.z].map(x=>+x.toFixed(3)),p2:[p2.x,p2.y,p2.z].map(x=>+x.toFixed(3)),hits});}}
+  if(q.get('under')){r.under={};for(const n of q.get('under').split(':')){const v=new THREE.Vector3();E.engine.B[n].getWorldPosition(v);let mn=9;
+   for(const dx of [-.04,-.02,0,.02,.04])for(const dz of [-.04,-.02,0,.02,.04]){const rc=new THREE.Raycaster(new THREE.Vector3(v.x+dx,-.2,v.z+dz),new THREE.Vector3(0,1,0),0,1);const h=rc.intersectObjects(skinned,false);if(h.length&&h[0].point.y<mn)mn=h[0].point.y}
+   r.under[n]=+mn.toFixed(3);}}
+  out[id].push(r);}}
+window.OUT=out;document.title='done';
+</script></body></html>

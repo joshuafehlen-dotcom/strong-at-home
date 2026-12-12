@@ -1,0 +1,23 @@
+jj | Jumping jacks | bodyweight | app cue: Light and springy, arms all the way up
+sj | Step jacks | bodyweight | app cue: Low impact: step one foot out as your arms rise
+mh | March in place | bodyweight | app cue: Lift your knees, swing your arms, stay tall
+hk | High knees | bodyweight | app cue: Drive knees to hip height, stay light on your feet
+ac | Arm circles | bodyweight | app cue: Small to big, then switch direction
+bs | Bodyweight squat | bodyweight | app cue: Sit back, chest tall, slow and controlled
+iw | Inchworm | bodyweight | app cue: Walk your hands out to a plank, then walk them back
+ws | World’s greatest stretch | bodyweight | app cue: Lunge, elbow to instep, rotate open
+gs | Goblet squat | dumbbell | app cue: One dumbbell at your chest, elbows inside your knees
+sus | Sumo squat | dumbbell | app cue: Wide stance, toes out, one dumbbell hanging low
+bsq | Banded squat | band | app cue: Band above your knees, push knees out against it
+rl | Reverse lunge | dumbbell | app cue: Step back, back knee kisses the floor, push up through the front heel
+spl | Split squat | dumbbell | app cue: Stay in a staggered stance and lower straight down
+su | Step-up | step+dumbbell | app cue: Drive through the heel on the step, stand tall at the top
+sk | Step knee drive | step | app cue: Step up and drive the other knee high
+stt | Step toe taps | step | app cue: Quick alternating taps on the step, arms pumping
+rd | Romanian deadlift | dumbbell | app cue: Soft knees, push hips back, weights slide down your thighs
+sld | Single-leg deadlift | dumbbell | app cue: Hinge on one leg, the other reaches long behind you
+gb | Glute bridge | bodyweight | app cue: Feet flat, drive hips up and squeeze at the top
+hgb | Weighted glute bridge | dumbbell | app cue: Dumbbell on your hips, pause and squeeze at the top
+bgb | Banded glute bridge | band | app cue: Band above your knees, press out as you lift
+dk | Donkey kicks | bodyweight | app cue: On all fours, press one heel up to the ceiling
+bdk | Banded donkey kicks | band | app cue: Band above your knees, press one heel to the ceiling

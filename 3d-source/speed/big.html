@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><head><style>body{margin:0;font:13px sans-serif;background:#fff}.c{border:1px solid #ccc;background:#ece3df;margin:2px}.c b{display:block;padding:3px 5px;background:#fff;font-size:12px}.r{display:flex}.r canvas{border-right:1px dashed #d8cfcb}</style></head>
+<body><div id="g"></div>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/examples/jsm/":"../node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as E from '../src/engine.js';
+const q=new URLSearchParams(location.search);
+const mod=await import('../src/moves-'+(q.get('mod')||2)+'.js?'+Date.now());mod.default(E);
+const ids=q.get('ids').split(',');const fr=q.get('t').split(',').map(Number);
+const W=+(q.get('w')||400),H=+(q.get('h')||530);const view=q.get('view'),el=q.get('el'),zoom=q.get('zoom');
+await E.init('../woman-hq.glb');
+const g=document.getElementById('g');
+for(const id of ids){const m=mod.SPEC[id];if(view!==null&&view!=='')m.view=+view;if(el!==null&&el!=='')m.el=+el;if(zoom)m.zoom=+zoom;
+ const d=document.createElement('div');d.className='c';d.innerHTML=`<b>${id} view=${m.view} el=${m.el??6}</b><div class="r"></div>`;g.appendChild(d);
+ for(const f of fr){const c=document.createElement('canvas');c.width=W;c.height=H;d.querySelector('.r').appendChild(c);E.render(c,id,f);if(q.get('probe')){const B=E.engine.B;const o={};if(q.get('probe')==='list')console.log('PROBE '+Object.keys(E.engine.B).join(','));for(const n of q.get('probe').split(':')){if(!E.engine.B[n])continue;const v=new E.engine.THREE.Vector3().setFromMatrixPosition(B[n].matrixWorld);o[n]=[v.x,v.y,v.z].map(x=>+x.toFixed(3))}console.log('PROBE',id,f,JSON.stringify(o))}}}
+document.title='done';
+</script></body></html>

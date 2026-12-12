@@ -1,0 +1,32 @@
+<!DOCTYPE html><html><head><style>body{margin:0;font:13px sans-serif;background:#fff}.g{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:4px;padding:4px}
+.c{border:1px solid #ccc;background:#ece3df}.c b{display:block;padding:3px 5px;background:#fff;font-size:12px}.c canvas{width:100%;aspect-ratio:3/4}</style></head>
+<body><div class="g" id="g"></div>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/examples/jsm/":"../node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// Close-up shots with a free camera. cells: id@frac@yaw@el@dist@tx,ty,tz[@m]
+//   frac = fraction of the TRUE loop; yaw/el in degrees (0 = camera at +z, 90 = camera at +x i.e. her left);
+//   dist = camera distance in metres; t = look-at point (world); m = 1 draws a green marker at t (seen through the body).
+import * as E from '../src/engine.js';
+import * as THREE from 'three';
+const q=new URLSearchParams(location.search);
+const mod=await import(q.get('moves')+'?'+Date.now());mod.default(E);
+const cells=q.get('cells').split(';').filter(Boolean);const cols=+(q.get('cols')||3);
+document.body.style.setProperty('--cols',cols);
+await E.init('../woman-hq.glb');
+let scn=E.engine.root;while(scn.parent)scn=scn.parent;
+const mk=new THREE.Mesh(new THREE.SphereGeometry(.006,12,8),new THREE.MeshBasicMaterial({color:0x00ff00,depthTest:false,transparent:true,opacity:.9}));mk.renderOrder=999;scn.add(mk);
+const W=600,H=800;const cv=document.createElement('canvas');cv.width=W;cv.height=H;
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});R.setSize(W,H,false);R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;R.shadowMap.enabled=true;R.shadowMap.type=THREE.VSMShadowMap;
+const cam=new THREE.PerspectiveCamera(30,W/H,.02,40);const tmpc=document.createElement('canvas');tmpc.width=30;tmpc.height=40;
+const g=document.getElementById('g');
+for(const cell of cells){const [id,f,yaw,el,dist,tp,mflag]=cell.split('@');const m=mod.SPEC[id];const T=(m.T||2.6)*(m.alt&&m.loop!=='cycle'?2:1);
+ E.render(tmpc,id,+f*T);
+ const t=tp?new THREE.Vector3(...tp.split(',').map(Number)):E.engine.B.Hips.getWorldPosition(new THREE.Vector3());
+ mk.position.copy(t);mk.visible=mflag==='1';
+ const y=(+yaw||0)*Math.PI/180,e=(+el||0)*Math.PI/180,d=+dist||1.2;
+ cam.position.set(t.x+Math.sin(y)*Math.cos(e)*d,t.y+Math.sin(e)*d,t.z+Math.cos(y)*Math.cos(e)*d);cam.lookAt(t);
+ R.setClearColor(0xece3df,1);R.render(scn,cam);
+ const d2=document.createElement('div');d2.className='c';d2.innerHTML=`<b>${id} · f=${f} (t=${(+f*T).toFixed(2)} s) · yaw ${yaw} el ${el}</b>`;g.appendChild(d2);
+ const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(cv,0,0);d2.appendChild(c);}
+document.title='done';
+</script></body></html>

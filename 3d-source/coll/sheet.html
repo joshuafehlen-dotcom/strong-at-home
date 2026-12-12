@@ -1,0 +1,24 @@
+<!DOCTYPE html><html><head><style>body{margin:0;font:13px sans-serif;background:#fff}.g{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:4px;padding:4px}
+.c{border:1px solid #ccc;background:#ece3df}.c b{display:block;padding:3px 5px;background:#fff;font-size:12px}.c canvas{width:100%;aspect-ratio:3/4}</style></head>
+<body><div class="g" id="g"></div>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/examples/jsm/":"../node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// cells: id@frac[@view[@el[@zoom[@cx,cy[@mx,my,mz]]]]] (m = green marker drawn through the body) ; frac is a fraction of the TRUE loop (alt ping-pong = 2T, cycle = T)
+import * as E from '../src/engine.js';
+const q=new URLSearchParams(location.search);
+const mod=await import(q.get('moves')+'?'+Date.now());mod.default(E);
+const cells=q.get('cells').split(';').filter(Boolean);const cols=+(q.get('cols')||3);
+document.body.style.setProperty('--cols',cols);
+await E.init('../woman-hq.glb');
+import * as THREE from 'three';
+let scn=E.engine.root;while(scn.parent)scn=scn.parent;
+const mk=new THREE.Mesh(new THREE.SphereGeometry(.007,12,8),new THREE.MeshBasicMaterial({color:0x00ff00,depthTest:false,transparent:true,opacity:.85}));mk.renderOrder=999;mk.visible=false;scn.add(mk);
+const g=document.getElementById('g');
+for(const cell of cells){const [id,f,view,el,zoom,cc,mp]=cell.split('@');if(mp){mk.position.set(...mp.split(',').map(Number));mk.visible=true}else mk.visible=false;const m=mod.SPEC[id];const T=(m.T||2.6)*(m.alt&&m.loop!=='cycle'?2:1);
+ const sv={view:m.view,el:m.el,zoom:m.zoom,cx:m.cx,cy:m.cy};
+ if(view)m.view=+view; if(el)m.el=+el; if(zoom)m.zoom=+zoom; if(cc){const [x,y]=cc.split(',').map(Number);m.cx=x;m.cy=y;}
+ const d=document.createElement('div');d.className='c';d.innerHTML=`<b>${id} · ${mod.NAMES[id]||''} · f=${f} t=${(+f*T).toFixed(2)}s view ${m.view??90} el ${m.el??6}${zoom?' zoom '+zoom:''}</b>`;g.appendChild(d);
+ const c=document.createElement('canvas');c.width=600;c.height=800;d.appendChild(c);E.render(c,id,+f*T);
+ Object.assign(m,sv);}
+document.title='done';
+</script></body></html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><style>body{margin:0;font:13px sans-serif;background:#fff}.g{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:4px;padding:4px}
+.c{border:1px solid #ccc;background:#ece3df}.c b{display:block;padding:3px 5px;background:#fff;font-size:12px}.r{display:flex}.r canvas{width:calc(100%/var(--nf));aspect-ratio:3/4;border-right:1px dashed #d8cfcb}</style></head>
+<body><div class="g" id="g"></div>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/examples/jsm/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as E from './src/engine.js';
+const q=new URLSearchParams(location.search);const file=q.get('moves')||'./src/test-moves.js';
+const mod=await import(file+'?'+Date.now());mod.default(E);
+const ids=(q.get('ids')||'').split(',').filter(Boolean);const list=ids.length?ids:mod.ORDER;
+const fr=(q.get('t')||'0,.25,.5').split(',').map(Number);const cols=+(q.get('cols')||3);
+document.body.style.setProperty('--cols',cols);document.body.style.setProperty('--nf',fr.length);
+await E.init('./woman-hq.glb');
+const g=document.getElementById('g');
+for(const id of list){const d=document.createElement('div');d.className='c';d.innerHTML=`<b>${id} · ${mod.NAMES[id]||''}</b><div class="r"></div>`;g.appendChild(d);
+ for(const f of fr){const c=document.createElement('canvas');c.width=300;c.height=400;d.querySelector('.r').appendChild(c);const m=mod.SPEC[id];E.render(c,id,f*(m.T||2.6)*(m.alt?2:1))}}
+document.title='done';
+</script></body></html>

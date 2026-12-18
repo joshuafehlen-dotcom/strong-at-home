@@ -507,6 +507,23 @@ const isNum=r=>/^\d+$/.test(r);
 const repsTxt=r=>isNum(r)||/^\d+(-\d+)+$/.test(r)?r+' reps':r;
 /* Pyramid reps like '12-10-8' or '10-8-6 / leg': one number per round */
 const repsAt=(r,i)=>{const m=String(r).match(/^(\d+(?:-\d+)+)(.*)$/);if(!m)return String(r);const a=m[1].split('-');return a[Math.min(i,a.length-1)]+m[2]};
+/* The amount shown always fits the move actually being done. When a move is swapped for a different
+   kind (a hold like a plank, a quick move like mountain climbers, a one-sided or a two-sided move), it gets
+   its own usual amount instead of the old move's. Holds always show seconds. After a swap, one-sided
+   moves say "/ side" (or leg/arm), and two-sided and quick alternating moves (counted in total) don't. */
+const STD={};[...W.flatMap(w=>w.b.flatMap(x=>x[2])),...WARM,...COOL].forEach(([m,r])=>{if(!(m in STD))STD[m]=r});
+function fit(m,def,reps){
+ let r=String(reps);const kind=x=>HOLD.has(x)?'h':FAST.has(x)?'f':UNI.has(x)?'s1':'s';
+ if(m!==def&&M[def]&&kind(m)!==kind(def))r=STD[m]||(HOLD.has(m)?'30 sec':FAST.has(m)?'30':'12');
+ if(HOLD.has(m)&&!/sec/.test(r))r=STD[m]||'30 sec';
+ const a=r.match(/^(\d+(?:-\d+)*(?: sec| breaths)?)(.*)$/);if(!a)return r;let suf=a[2];
+ if(m===def)return r;
+ if(m==='ac')suf=' each way';
+ else if(UNI.has(m)&&!FAST.has(m)){if(!/\//.test(suf)){const s=String(STD[m]||'').match(/ \/ \w+$/);suf=s?s[0]:' / side'}}
+ else suf='';
+ return a[1]+suf;
+}
+const R=x=>fit(x.m,x.def,x.reps);
 const eqOf=w=>[...new Set(wMoves(w).flatMap(x=>M[x.def][1].split('')).concat('w'))].sort((a,b)=>'dbsw'.indexOf(a)-'dbsw'.indexOf(b));
 /* small tag on buttons that must be held for 3 seconds; its ring fills while held */
 const HOLDK='<span class="hk" aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><circle class="hr" cx="8" cy="8" r="6"/></svg>Hold 3s</span>';
@@ -518,7 +535,7 @@ const BACK='<svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>';
 const XI='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
 /* ---------- state & storage ---------- */
-const APPV=22;
+const APPV=23;
 const KEY='strong-at-home-v1';
 const DEF=()=>({wv:3,updated:0,planId:'',planStart:'',bw:[],bwSkip:'',bwAsked:'',prefs:{len:30,unit:'lb',rest:60,time:'07:00'},plan:{},wk:null,swaps:{},last:{},hist:[]});
 function norm(s){
@@ -638,7 +655,7 @@ function closeDetail(){detW=null;$('detail').classList.remove('on');if(!ses)docu
 function rDetail(){
  const w=WM[detW];if(!w)return;
  const wk=weekNo(),bl=blocksFor(w,detLen,wk),nm=bl.reduce((a,b)=>a+b.moves.length,0);
- const row=(key,def,reps,lab)=>{const m=slot(w.id,key,def);return `<div class="mv"><div><b>${lab?`<em class="lab">${lab}</em>`:''}${esc(M[m][0])}</b><span>${esc(repsTxt(reps))}</span></div>${demoBtn('d'+key)}${M[def][3].length?`<button class="sw" data-act="swap" data-key="${key}" data-def="${def}" data-from="detail" aria-label="Swap ${esc(M[m][0])}">${SWAPI}</button>`:'<span></span>'}${panel('d'+key,m,w.c)}</div>`};
+ const row=(key,def,reps,lab)=>{const m=slot(w.id,key,def);return `<div class="mv"><div><b>${lab?`<em class="lab">${lab}</em>`:''}${esc(M[m][0])}</b><span>${esc(repsTxt(fit(m,def,reps)))}</span></div>${demoBtn('d'+key)}${M[def][3].length?`<button class="sw" data-act="swap" data-key="${key}" data-def="${def}" data-from="detail" aria-label="Swap ${esc(M[m][0])}">${SWAPI}</button>`:'<span></span>'}${panel('d'+key,m,w.c)}</div>`};
  $('detail').innerHTML=`<div class="top"><button class="ib" data-act="closedetail" aria-label="Back">${BACK}</button><div class="tt">${esc(w.n)}</div><span style="width:44px"></span></div>
  <div class="wrap" style="padding-bottom:10px"><div class="dhero" style="background:${w.c}"><div class="art">${bl.flatMap(b=>b.moves).slice(0,3).map(x=>fig(slot(w.id,x.key,x.def))).join('')}</div></div>
  <h1 style="font-size:32px">${esc(w.n)}</h1><p class="meta">${esc(w.f)}</p>
@@ -757,9 +774,9 @@ function sesListHTML(S,k){
  const idx=(p,i,r)=>S.findIndex(x=>x.p===p&&x.i===i&&(r==null||x.r===r));
  const chip=(j,done,lab)=>`<button class="sl-c ${done?'dn':''} ${j===k?'cu':''}" data-act="sesgo" data-s="${j}" aria-label="${lab}${done?', done':''}${j===k?', current':''}">${done?CHK:''}${j===k&&!done?'<i></i>':''}</button>`;
  let h='';ses.items.forEach((it,p)=>{
-  if(it.t==='list'){h+=`<div class="lbl">${esc(it.title)}</div>`+it.rows.map((x,i)=>{const j=idx(p,i);return `<div class="sl ${j===k?'on':''}"><button class="sl-n" data-act="sesgo" data-s="${j}"><b>${esc(M[x.m][0])}</b><span>${esc(repsTxt(String(x.reps)))}</span></button>${chip(j,x.done,esc(M[x.m][0]))}</div>`}).join('')}
+  if(it.t==='list'){h+=`<div class="lbl">${esc(it.title)}</div>`+it.rows.map((x,i)=>{const j=idx(p,i);return `<div class="sl ${j===k?'on':''}"><button class="sl-n" data-act="sesgo" data-s="${j}"><b>${esc(M[x.m][0])}</b><span>${esc(repsTxt(R(x)))}</span></button>${chip(j,x.done,esc(M[x.m][0]))}</div>`}).join('')}
   else{h+=`<div class="bh"><span class="bl2">${LET[it.bi]}</span><b>${it.kind}</b><span>${it.rounds} rounds</span></div>`+it.moves.map((x,i)=>{const fr=x.log.findIndex(l=>!l.done),j0=idx(p,i,fr<0?0:fr),on=S[k]&&S[k].p===p&&S[k].i===i;
-   return `<div class="sl ${on?'on':''}"><button class="sl-n" data-act="sesgo" data-s="${j0}"><b>${esc(M[x.m][0])}</b><span>${esc(repsTxt(String(x.reps)))}${x.log.some(l=>l.w)?' · '+esc(x.log.map(l=>l.w).filter(Boolean).pop())+(M[x.m][1].includes('d')?' '+st.prefs.unit:''):''}</span></button><span class="sl-r">${x.log.map((l,r)=>chip(idx(p,i,r),l.done,esc(M[x.m][0])+' round '+(r+1))).join('')}</span></div>`}).join('')}});
+   return `<div class="sl ${on?'on':''}"><button class="sl-n" data-act="sesgo" data-s="${j0}"><b>${esc(M[x.m][0])}</b><span>${esc(repsTxt(R(x)))}${x.log.some(l=>l.w)?' · '+esc(x.log.map(l=>l.w).filter(Boolean).pop())+(M[x.m][1].includes('d')?' '+st.prefs.unit:''):''}</span></button><span class="sl-r">${x.log.map((l,r)=>chip(idx(p,i,r),l.done,esc(M[x.m][0])+' round '+(r+1))).join('')}</span></div>`}).join('')}});
  const left=S.length-k;
  return `<div class="wrap" style="padding-bottom:120px"><p class="off" style="margin:4px 0 6px">Tap any move to jump to it. Your workout keeps going.</p>${h}</div>
  <div class="sticky"><button class="pri" data-act="seslist">Continue workout</button></div>`;
@@ -777,7 +794,7 @@ function rSess(){
 
  const kind=it.t==='list'?esc(it.title):it.kind;
  const stage=it.t==='list'?`${kind} · ${cur.i+1}/${it.rows.length}`:`${kind} · Round ${cur.r+1}/${it.rounds} · Move ${cur.i+1}/${it.moves.length}`;
- const rr=it.t==='block'?repsAt(x.reps,cur.r):String(x.reps),reps=isNum(rr)?`<div><b>${rr}</b><small>reps</small></div>`:`<div><b class="tx">${esc(rr)}</b></div>`;
+ const rr=it.t==='block'?repsAt(R(x),cur.r):R(x),reps=isNum(rr)?`<div><b>${rr}</b><small>reps</small></div>`:`<div><b class="tx">${esc(rr)}</b></div>`;
  let load='',ex='';
  if(it.t==='block'){const l=x.log[cur.r];
   if(eq.includes('d'))load=`<label><input class="w" inputmode="decimal" data-mi="${cur.i}" data-r="${cur.r}" value="${esc(l.w)}" placeholder="0" aria-label="${esc(M[x.m][0])} weight"><small>${u}</small></label>`;
@@ -795,7 +812,7 @@ function rSess(){
 const nav=(pg,lbl)=>`<div class="sticky"><div class="nav2">${pg>0?'<button class="back" data-act="prev">Back</button>':'<span></span>'}<button class="pri" data-act="next" style="${pg>0?'':'grid-column:1/-1'}">${lbl}</button></div></div>`;
 function finishHTML(w){
  const moves=ses.items.filter(x=>x.t==='block').flatMap(b=>b.moves),done=moves.reduce((a,x)=>a+x.log.filter(l=>l.done).length,0),tot=moves.reduce((a,x)=>a+x.log.length,0);
- let vol=0;moves.forEach(x=>{x.log.forEach((l,ri)=>{const r=parseInt(repsAt(x.reps,ri))||0,n=parseFloat(l.w);if(l.done&&n&&M[x.m][1].includes('d'))vol+=n*r*(P[x.m]&&P[x.m].db===2?2:1)})});
+ let vol=0;moves.forEach(x=>{x.log.forEach((l,ri)=>{const r=parseInt(repsAt(R(x),ri))||0,n=parseFloat(l.w);if(l.done&&n&&M[x.m][1].includes('d'))vol+=n*r*(P[x.m]&&P[x.m].db===2?2:1)})});
  return `<div class="fin"><svg class="fig burst" data-m="jj" viewBox="0 -10 100 104" aria-hidden="true"></svg><h1>Beautiful work</h1><p class="meta">${esc(w.n)} · ${ses.len} min plan</p></div>
  <div class="row2" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="stat"><span>Time</span><b>${Math.max(1,Math.round((Date.now()-ses.start)/60000))}</b><span>min</span></div><div class="stat"><span>Sets</span><b>${done}</b><span>of ${tot}</span></div><div class="stat"><span>Lifted</span><b>${vol?Math.round(vol).toLocaleString():'–'}</b><span>${st.prefs.unit}</span></div></div>
  <div class="lbl">How did it feel?</div><div class="feel">${['Easy','Just right','Tough'].map(f=>`<button data-act="feel" data-v="${f}" class="${ses.feel===f?'on':''}">${f}</button>`).join('')}</div>
@@ -819,7 +836,7 @@ function restStart(){
   <div class="rlbl">Rest</div>
   <div class="rring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="rt" cx="60" cy="60" r="54"/><circle class="rp" id="rp" cx="60" cy="60" r="54" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg>
    <div class="rnum"><b id="rnum" class="num">${Math.floor(tot/60)}:${pad(tot%60)}</b><span>Breathe</span></div></div>
-  ${nx?`<div class="rnx"><div class="rfig">${fig(nx.m)}</div><div><span>Up next${it&&it.t==='block'?` · Round ${cur.r+1} of ${it.rounds}`:''}</span><b>${esc(M[nx.m][0])}</b><em>${esc(it&&it.t==='block'?repsAt(nx.reps,cur.r):String(nx.reps))}${isNum(it&&it.t==='block'?repsAt(nx.reps,cur.r):String(nx.reps))?' reps':''}</em></div></div>`:''}
+  ${nx?`<div class="rnx"><div class="rfig">${fig(nx.m)}</div><div><span>Up next${it&&it.t==='block'?` · Round ${cur.r+1} of ${it.rounds}`:''}</span><b>${esc(M[nx.m][0])}</b><em>${esc(it&&it.t==='block'?repsAt(R(nx),cur.r):R(nx))}${isNum(it&&it.t==='block'?repsAt(R(nx),cur.r):R(nx))?' reps':''}</em></div></div>`:''}
   <button class="pri" data-act="rest">Skip rest</button></div>`;
  el.classList.add('on');
  const tick=()=>{const ms=Math.max(0,end-Date.now()),sec=Math.ceil(ms/1000);
@@ -830,7 +847,7 @@ function restStart(){
 function saveWorkout(){
  const moves=ses.items.filter(x=>x.t==='block').flatMap(b=>b.moves);
  const h={id:'h'+Date.now(),d:ymd(new Date(ses.start)),w:ses.wid,len:ses.len,min:Math.max(1,Math.round((Date.now()-ses.start)/60000)),feel:ses.feel,note:String(ses.note||'').slice(0,500),
-  log:moves.map(x=>({m:x.m,r:x.reps,s:x.log.map(l=>[String(l.w||'').slice(0,8),l.done?1:0])})),bl:sesBlocks()};
+  log:moves.map(x=>({m:x.m,r:R(x),s:x.log.map(l=>[String(l.w||'').slice(0,8),l.done?1:0])})),bl:sesBlocks()};
  moves.forEach(x=>{const ws=x.log.map(l=>l.w).filter(Boolean);if(ws.length)st.last[x.m]=ws[ws.length-1]});
  st.hist.push(h);if(st.hist.length>300)st.hist=st.hist.slice(-300);save();
  clearInterval(restT);closeSes();showTab('progress');toast('Workout saved');

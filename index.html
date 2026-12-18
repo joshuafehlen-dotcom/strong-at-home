@@ -579,7 +579,9 @@ function openDays(){const mon=monOf(new Date()),td=ymd(new Date()),done=new Set(
 function streak(){const g=goal();if(!g)return 0;let m=monOf(new Date()),s=0;if(weekCount(m)<g)m=addD(m,-7);while(weekCount(m)>=g&&s<520){s++;m=addD(m,-7)}return s}
 
 /* ---------- Today ---------- */
-let todayLen=null,moveOpen=false;
+let todayLen=null,moveOpen=false,pullOpen=false;
+/* buttons for this week's other planned workouts that are still to do, including missed ones */
+const pickDays=(q,di,act)=>openDays().map(j=>`<button data-act="${act}" data-d="${j}" aria-label="${j<di?'Missed '+DAYL[j]:DAYL[j]}: ${esc(WM[q[j].w].n)}">${j<di?'Missed ':''}${DAYS[j]} · ${esc(WM[q[j].w].n)}</button>`).join('');
 function rToday(){
  const now=new Date(),di=dow(now),td=ymd(now),q=wp(),p=q[di],h=now.getHours();
  const greet=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
@@ -596,10 +598,12 @@ function rToday(){
   <button class="pri" data-act="start" data-w="${w.id}" data-len="${len}" ${sesDraft()?'aria-label="Start over, hold for 3 seconds"':''}>${doneToday.length?'Do it again':'Start workout'}${sesDraft()?HOLDK:''}</button>
   <button class="ghost" style="margin-top:8px;background:none;color:var(--mute)" data-act="detail" data-w="${w.id}" data-len="${len}">See all moves</button>
   ${doneToday.length||di===6?'':`<button class="ghost" style="margin-top:4px;background:none;color:var(--mute)" data-act="movemenu" aria-expanded="${moveOpen}">Move to another day</button>
-  ${moveOpen?`<div class="pick" role="group" aria-label="Move this workout to">${[1,2,3,4,5,6].map(i=>di+i).filter(j=>j<7).map(j=>`<button data-act="moveto" data-d="${j}" aria-label="${q[j]?'Swap with '+DAYL[j]+': '+esc(WM[q[j].w].n):'Move to '+DAYL[j]}">${DAYS[j]}${q[j]?' · swap':''}</button>`).join('')}</div><p class="off" style="margin:8px 0 0">Just for this week. Your plan stays the same.</p>`:''}`}</div></div>`;
+  ${moveOpen?`<div class="pick" role="group" aria-label="Move this workout to">${[1,2,3,4,5,6].map(i=>di+i).filter(j=>j<7).map(j=>`<button data-act="moveto" data-d="${j}" aria-label="${q[j]?'Swap with '+DAYL[j]+': '+esc(WM[q[j].w].n):'Move to '+DAYL[j]}">${DAYS[j]}${q[j]?' · swap':''}</button>`).join('')}</div><p class="off" style="margin:8px 0 0">Just for this week. Your plan stays the same.</p>`:''}`}
+  ${!doneToday.length&&openDays().length?`<button class="ghost" style="margin-top:4px;background:none;color:var(--mute)" data-act="pullmenu" aria-expanded="${pullOpen}">Do another day’s workout today</button>
+  ${pullOpen?`<div class="pick" role="group" aria-label="Do this week's workout today">${pickDays(q,di,'movehere')}</div><p class="off" style="margin:8px 0 0">Today’s ${esc(w.n)} trades places with it. Just for this week.</p>`:''}`:''}</div></div>`;
  }else{
   card=`<div class="hero"><div class="art" style="background:var(--lil2)">${fig('cp')}${fig('hs')}${fig('qs')}</div><div class="body"><span class="tag">${doneToday.length?'Done today · nice work':'Rest day'}</span><h2>${doneToday.length?'You showed up today':'Recover and recharge'}</h2><p class="meta">${doneToday.length?'Nothing else planned today.':'Nothing planned today. Feel like moving anyway?'}</p>
-  ${!doneToday.length&&openDays().length?`<div class="lbl" style="margin:12px 0 0">Do one of this week's workouts today</div><div class="pick" role="group" aria-label="Move a workout from this week to today">${openDays().map(j=>`<button data-act="movehere" data-d="${j}" aria-label="${j<di?'Missed '+DAYL[j]:DAYL[j]}: ${esc(WM[q[j].w].n)}">${j<di?'Missed ':''}${DAYS[j]} · ${esc(WM[q[j].w].n)}</button>`).join('')}</div><div class="lbl" style="margin:14px 0 0">Or pick any workout</div>`:''}
+  ${!doneToday.length&&openDays().length?`<div class="lbl" style="margin:12px 0 0">Do one of this week's workouts today</div><div class="pick" role="group" aria-label="Move a workout from this week to today">${pickDays(q,di,'movehere')}</div><div class="lbl" style="margin:14px 0 0">Or pick any workout</div>`:''}
   <div class="pick">${W.map(w=>`<button data-act="detail" data-w="${w.id}">${esc(w.n)}</button>`).join('')}</div></div></div>`;
  }
  let nxt='';for(let i=1;i<=7;i++){const j=(di+i)%7,z=di+i<7?q:st.plan;if(z[j]){nxt=`${i===1?'Tomorrow':DAYL[j]}: ${esc(WM[z[j].w].n)}${z[j].t?' at '+t12(z[j].t):''}`;break}}
@@ -981,9 +985,10 @@ document.addEventListener('click',ev=>{
  else if(a==='sesgo'){const j=+d.s;if(j>=0){ses.step=j;ses.list=false;saveSes();restStop();rSess();$('sess').scrollTop=0}}
  else if(a==='feel'){ses.feel=d.v;saveSes();rSess()}
  else if(a==='save')saveWorkout();
- else if(a==='movemenu'){moveOpen=!moveOpen;rToday()}
+ else if(a==='movemenu'){moveOpen=!moveOpen;pullOpen=false;rToday()}
+ else if(a==='pullmenu'){pullOpen=!pullOpen;moveOpen=false;rToday()}
  else if(a==='moveto'){const di=dow(new Date()),to=+d.d,sw=!!wp()[to];moveDay(di,to);moveOpen=false;todayLen=null;rToday();toast(sw?`Swapped with ${DAYL[to]}`:`Moved to ${DAYL[to]}`)}
- else if(a==='movehere'){const di=dow(new Date()),fr=+d.d;moveDay(fr,di);todayLen=null;rToday();window.scrollTo(0,0);toast(`${DAYL[fr]}'s workout is now today`)}
+ else if(a==='movehere'){const di=dow(new Date()),fr=+d.d,sw=!!wp()[di];moveDay(fr,di);pullOpen=moveOpen=false;todayLen=null;rToday();window.scrollTo(0,0);toast(`${DAYL[fr]}’s workout is now today`+(sw?`<br>Today’s moved to ${DAYL[fr]}`:''),3000)}
  else if(a==='useplan'){applyPlan(d.p);rPlan();window.scrollTo(0,0);toast('Plan set. Your week is ready.')}
  else if(a==='noplan'){if(held(b)){st.planId='';st.planStart='';st.plan={};st.wk=null;save();rPlan()}}
  else if(a==='pfilt'){planFilter=+d.v;rPlan()}

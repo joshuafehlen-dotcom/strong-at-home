@@ -518,6 +518,7 @@ const BACK='<svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>';
 const XI='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
 /* ---------- state & storage ---------- */
+const APPV=22;
 const KEY='strong-at-home-v1';
 const DEF=()=>({wv:3,updated:0,planId:'',planStart:'',bw:[],bwSkip:'',bwAsked:'',prefs:{len:30,unit:'lb',rest:60,time:'07:00'},plan:{},wk:null,swaps:{},last:{},hist:[]});
 function norm(s){
@@ -919,7 +920,7 @@ function rPlan(){
  <div class="sec">Settings</div>
  <div class="set2"><span>Workout time</span><input type="time" data-pref="time" value="${esc(st.prefs.time)}" aria-label="Workout time" style="width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px;padding:0 10px"></div>
  <div class="set2"><span>Reset swapped moves</span><button class="ghost" data-act="resetswaps" style="min-height:40px">Reset</button></div>
- <p class="sync">${syncMsg}</p>`;
+ <p class="sync">${syncMsg}</p><p class="off" style="text-align:center;font-size:12px;margin:4px 0 0">App version ${APPV}</p>`;
 }
 
 /* ---------- Progress ---------- */
@@ -1053,6 +1054,17 @@ function anim(ts){
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 let lastTouch=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTouch<300&&!e.target.closest('button,a,input,select,textarea,label'))e.preventDefault();lastTouch=n},{passive:false});
 renderAll();requestAnimationFrame(anim);initSync();
+/* ---------- updates ----------
+   A home-screen app can keep showing an old copy. Each time the app opens or comes back on screen
+   (never during a workout), it asks the site for the latest version number and, if newer, loads it.
+   Bump APPV with every change that ships. */
+async function checkUpdate(){
+ if(ses||document.hidden)return;
+ try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+  const m=(await r.text()).match(/const APPV=(\d+)/),v=m&&+m[1];
+  if(v>APPV&&!ses&&sessionStorage.getItem('sah-upd')!==String(v)){sessionStorage.setItem('sah-upd',String(v));location.replace(location.pathname+'?v='+v)}}catch(e){}
+}
+setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 }
 </script>
 <style id="glass">

@@ -368,6 +368,55 @@ function placeFace() {
   faceSpr.position.copy(base).add(R.multiplyScalar(ux * d)).add(U.multiplyScalar(uy * d));
 }
 
+// a speech bubble beside the face: say = { text, a } where a (0..1) is how far it has popped in (fades out as a falls)
+function bubble(ctx, W, H, say) {
+  const a = Math.max(0, Math.min(1, say.a ?? 1)); if (!a || !say.text) return;
+  const e = cam.matrixWorld.elements, U = V(e[4], e[5], e[6]);
+  const toPx = p => { const v = p.clone().project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; };
+  const [fx, fy] = toPx(faceSpr.position), [, ty] = toPx(faceSpr.position.clone().add(U.multiplyScalar(FACE_H / 2)));
+  const r = Math.abs(fy - ty); // face radius in pixels
+  const fs = Math.max(11, Math.round(Math.min(W, H) * .052)), padX = fs * .7, padY = fs * .5;
+  ctx.save(); ctx.font = `800 ${fs}px -apple-system, system-ui, sans-serif`;
+  // one line, or two when it would be wider than about two thirds of the picture
+  let lines = [say.text];
+  if (ctx.measureText(say.text).width + padX * 2 > W * .66 && say.text.includes(' ')) {
+    const w = say.text.split(' '); let best = 1, bd = 1e9;
+    for (let i = 1; i < w.length; i++) { const d = Math.abs(ctx.measureText(w.slice(0, i).join(' ')).width - ctx.measureText(w.slice(i).join(' ')).width); if (d < bd) { bd = d; best = i; } }
+    lines = [w.slice(0, best).join(' '), w.slice(best).join(' ')];
+  }
+  const lh = fs * 1.12, tw = Math.max(...lines.map(l => ctx.measureText(l).width)), bw = tw + padX * 2, bh = lh * lines.length + padY * 2 - (lh - fs);
+  // prefer the upper side away from the middle of the picture; keep inside the canvas
+  // try: above the face (towards the middle of the picture, then the other way), then beside it; first that fits wins
+  const side = fx > W / 2 ? -1 : 1, M = 4, fits = (x, y) => x >= M && y >= M && x + bw <= W - M && y + bh <= H - M;
+  const C = [];
+  for (const sd of [side, -side]) C.push([fx + sd * r * .55 + (sd < 0 ? -bw : 0), fy - r * 1.2 - bh]);
+  for (const sd of [side, -side]) C.push([sd > 0 ? fx + r * 1.05 : fx - r * 1.05 - bw, fy - r * .55 - bh / 2]);
+  for (const sd of [side, -side]) C.push([sd > 0 ? fx + r * 1.05 : fx - r * 1.05 - bw, fy - bh / 2]);
+  for (const sd of [side, -side]) C.push([fx + sd * r * .55 + (sd < 0 ? -bw : 0), fy + r * 1.1]); // last resort: below
+  // the first spot that fits and keeps clear of the face; otherwise the spot (pulled inside the picture) that covers the face least
+  const cover = (x, y) => Math.max(0, Math.min(x + bw, fx + r * .9) - Math.max(x, fx - r * .9)) * Math.max(0, Math.min(y + bh, fy + r) - Math.max(y, fy - r));
+  const clamp = ([x, y]) => [Math.max(M, Math.min(W - M - bw, x)), Math.max(M, Math.min(H - M - bh, y))];
+  let pick = C.find(([x, y]) => fits(x, y) && cover(x, y) < 1);
+  if (!pick) { let bc = 1e18; for (const c of C) { const q = clamp(c), v = cover(...q) + C.indexOf(c) * .001; if (v < bc) { bc = v; pick = q; } } }
+  let [bx, by] = clamp(pick);
+  const s = a < 1 ? .6 + .4 * (1 - Math.pow(1 - a, 3)) * (1 + .12 * Math.sin(a * Math.PI)) : 1, cx = bx + bw / 2, cy = by + bh / 2;
+  ctx.globalAlpha = Math.min(1, a * 1.4); ctx.translate(cx, cy); ctx.scale(s, s); ctx.translate(-cx, -cy);
+  ctx.shadowColor = 'rgba(40,20,90,.25)'; ctx.shadowBlur = fs * .6; ctx.shadowOffsetY = fs * .15;
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, Math.min(bh / 2, fs * 1.1)); ctx.fill();
+  // tail towards the face
+  ctx.beginPath();
+  if (by + bh < fy - r * .2 || by > fy + r * .2) { // above (or below): tail from the bottom (or top) edge
+    const tx = Math.max(bx + bh * .5, Math.min(bx + bw - bh * .5, fx)), up = by < fy, ty2 = up ? by + bh : by, d = up ? 1 : -1;
+    ctx.moveTo(tx - fs * .35, ty2 - d); ctx.lineTo(tx + fs * .35, ty2 - d); ctx.lineTo(tx + (fx - tx) * .35, ty2 + d * fs * .55);
+  } else { // beside: tail from the side edge
+    const left = bx > fx, ex = left ? bx : bx + bw, d = left ? -1 : 1, ty3 = Math.max(by + bh * .3, Math.min(by + bh * .7, fy));
+    ctx.moveTo(ex - d, ty3 - fs * .3); ctx.lineTo(ex - d, ty3 + fs * .3); ctx.lineTo(ex + d * fs * .55, ty3 + (fy - ty3) * .3);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.fillStyle = '#5a3be6'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  lines.forEach((l, i) => ctx.fillText(l, cx, cy + (i - (lines.length - 1) / 2) * lh + fs * .04)); ctx.restore();
+}
+
 /* ---------- render ---------- */
 export function render(target, id, t, opt = {}) {
   const m = MOVES[id]; if (!m || !root) return false;
@@ -393,7 +442,7 @@ export function render(target, id, t, opt = {}) {
   renderer.render(scene, cam);
   const ctx = target.getContext('2d'); ctx.clearRect(0, 0, W, H);
   ctx.drawImage(renderer.domElement, 0, 1024 - H, W, H, 0, 0, W, H);
-  if (opt.face) { B.neck.scale.setScalar(1); root.updateMatrixWorld(true); }
+  if (opt.face) { if (opt.say) bubble(ctx, W, H, opt.say); B.neck.scale.setScalar(1); root.updateMatrixWorld(true); }
   return true;
 }
 // a representative still for thumbnails: the end of the move (or the key named by 'thumb')

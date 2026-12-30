@@ -581,7 +581,7 @@ const BACK='<svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>';
 const XI='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
 /* ---------- state & storage ---------- */
-const APPV=27;
+const APPV=28;
 const KEY='strong-at-home-v1';
 const DEF=()=>({wv:5,updated:0,planId:'',planStart:'',bw:[],bwSkip:'',bwAsked:'',prefs:{len:30,unit:'lb',rest:60},plan:[],swaps:{},last:{},hist:[]});
 function norm(s){
@@ -1099,14 +1099,23 @@ function draw3D(ts){
   const dpr=Math.min(2,devicePixelRatio||1),s=Math.min(1,1024/Math.max(r.width*dpr,r.height*dpr)),W=Math.round(r.width*dpr*s),H=Math.round(r.height*dpr*s);
   if(c.width!==W||c.height!==H){c.width=W;c.height=H;delete c.dataset.done}
   const still=!!c.closest('.art,.ph')||matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const fo=faceOpt(c);if(still){if(c.dataset.done||stills>2)return;stills++;F.render(c,c.dataset.m,null,fo);c.dataset.done=1}else F.render(c,c.dataset.m,ts/1000,fo)});
+  const fo=faceOpt(c,ts,still);if(still){if(c.dataset.done||stills>2)return;stills++;F.render(c,c.dataset.m,null,fo);c.dataset.done=1}else F.render(c,c.dataset.m,ts/1000,fo)});
 }
 /* ---------- family faces ----------
    Cut-out family photos, kept encrypted in faces.enc.json. Once the passcode is typed in Settings they are kept on
    this phone only (never synced). In each workout one move's 3D demo wears one face, bobble-head style; faces take turns. */
 const FK='sah-faces';let FACES=[],faceImgs=[];try{FACES=JSON.parse(localStorage.getItem(FK)||'[]')}catch(e){FACES=[]}
 function loadFaceImgs(){faceImgs=FACES.map(f=>{const i=new Image();i.src=f.img;return i})}loadFaceImgs();
-function faceOpt(c){const k=c.dataset.face;if(k==null)return undefined;const i=faceImgs[+k];return i&&i.complete&&i.naturalWidth?{face:{img:i,chin:FACES[+k].chin}}:undefined}
+const SAYS=['I love you!','You are beautiful!','You are the best!','Proud of you!','You\u2019re amazing!','You\u2019re the best mom ever!','You are such a hard worker!'];
+const pickSay=last=>{let t;do{t=SAYS[Math.floor(Math.random()*SAYS.length)]}while(t===last&&SAYS.length>1);return t};
+// the speech bubble pops up at random: shows about 2.6 s, then hides for 3-7 s
+function sayFor(c,now,still){let b=c._say;if(still){if(!b)b=c._say={text:pickSay()};return{text:b.text,a:1}}
+ if(!b)b=c._say={on:false,at:now+1200+Math.random()*2000,text:''};
+ if(!b.on&&now>=b.at){b.on=true;b.t0=now;b.text=pickSay(b.text)}
+ if(b.on&&now-b.t0>2600){b.on=false;b.at=now+3000+Math.random()*4000}
+ if(!b.on)return null;const t=now-b.t0;return{text:b.text,a:t<260?t/260:t>2350?Math.max(0,(2600-t)/250):1}}
+function faceOpt(c,now,still){const k=c.dataset.face;if(k==null)return undefined;const i=faceImgs[+k];if(!(i&&i.complete&&i.naturalWidth))return undefined;
+ const say=sayFor(c,now||0,still);return{face:{img:i,chin:FACES[+k].chin},say}}
 async function unlockFaces(pw){
  const r=await fetch('faces.enc.json',{cache:'no-store'});if(!r.ok)throw new Error('net');const j=await r.json();
  const b=x=>Uint8Array.from(atob(x),ch=>ch.charCodeAt(0)),cs=crypto.subtle;
@@ -1116,7 +1125,7 @@ async function unlockFaces(pw){
  if(!dk)throw new Error('pw');
  const pt=await cs.decrypt({name:'AES-GCM',iv:b(j.iv)},await cs.importKey('raw',dk,'AES-GCM',false,['decrypt']),b(j.ct));
  FACES=JSON.parse(new TextDecoder().decode(pt));localStorage.setItem(FK,JSON.stringify(FACES));loadFaceImgs()}
-addEventListener('load',()=>setTimeout(()=>{const s=document.createElement('script');s.src='fig3d.js?v=10';s.defer=true;document.head.appendChild(s)},300));
+addEventListener('load',()=>setTimeout(()=>{const s=document.createElement('script');s.src='fig3d.js?v=11';s.defer=true;document.head.appendChild(s)},300));
 
 /* ---------- animation ---------- */
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;let lastF=0;

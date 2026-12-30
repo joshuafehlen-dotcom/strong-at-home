@@ -580,7 +580,7 @@ const BACK='<svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>';
 const XI='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
 /* ---------- state & storage ---------- */
-const APPV=35;
+const APPV=36;
 const KEY='strong-at-home-v1';
 const DEF=()=>({wv:5,updated:0,planId:'',planStart:'',bw:[],bwSkip:'',bwAsked:'',prefs:{len:30,unit:'lb',rest:60},plan:[],swaps:{},last:{},hist:[]});
 function norm(s){
@@ -638,16 +638,16 @@ function renderAll(){syncTabs();if(tab==='today'&&!st.planId){showTab('workouts'
 function syncTabs(){const b=document.querySelector('.tabs [data-tab=today]');if(!b)return;b.hidden=!st.planId;b.style.display=st.planId?'':'none';document.querySelector('.tabs').style.gridTemplateColumns=`repeat(${st.planId?3:2},1fr)`}
 /* fill the screen: with nothing unfolded, one element per tab stretches or shrinks so the page ends just above the tab bar */
 const fitV={};
-function fitNow(){const v=document.querySelector('.view.on'),tb=document.querySelector('.tabs');if(!v||!tb||detW||ses)return;
+function fitNow(pv){const v=pv||document.querySelector('.view.on'),tb=document.querySelector('.tabs'),sy=pv?0:scrollY;if(!v||!tb||detW||ses)return;
  const top=tb.getBoundingClientRect().top-12;v.style.paddingBottom=Math.max(0,innerHeight-top)+'px';
  if([...v.querySelectorAll('details[open]')].some(d=>!d.parentElement.closest('details:not([open])')))return;
- const bot=()=>{const l=v.lastElementChild;return l?l.getBoundingClientRect().bottom+scrollY+parseFloat(getComputedStyle(l).marginBottom||0):0};
+ const bot=()=>{const l=v.lastElementChild;return l?l.getBoundingClientRect().bottom+sy+parseFloat(getComputedStyle(l).marginBottom||0):0};
  const one=()=>{
   if(v.id==='v-today'){const t=v.querySelector('.tha');if(!t)return 0;for(let k=0;k<3;k++){const h=t.offsetHeight+(top-bot());v.style.setProperty('--thah',Math.round(Math.max(64,Math.min(300,h)))+'px')}}
   else if(v.id==='v-progress'){const g=v.querySelector('.calg');if(!g)return 0;const rows=Math.ceil(g.children.length/7);for(let k=0;k<2;k++){const cur=parseFloat(getComputedStyle(g).rowGap)||0,ng=cur+(top-bot())/rows;v.style.setProperty('--calgap',Math.max(0,Math.min(26,ng)).toFixed(1)+'px')}}
   return top-bot()};
  v.classList.remove('tight');if(one()<-4){v.classList.add('tight');one()}
- const ov=document.documentElement.scrollHeight-innerHeight;if(ov>0&&ov<20)v.style.paddingBottom=Math.max(0,parseFloat(v.style.paddingBottom)-ov)+'px';
+ const ov=pv?0:document.documentElement.scrollHeight-innerHeight;if(ov>0&&ov<20)v.style.paddingBottom=Math.max(0,parseFloat(v.style.paddingBottom)-ov)+'px';
 }
 addEventListener('resize',()=>requestAnimationFrame(()=>{fitNow();moveBub(false)}));
 /* ---------- dark mode: dark colours, plus a dark twin of every light surface in the stylesheet ---------- */
@@ -697,30 +697,60 @@ addEventListener('resize',()=>{bubAt=null;moveBub(false)});addEventListener('loa
 /* page slide: transform only (no fading, which makes frosted cards flicker on iPhone) */
 function slideIn(v,from){if(!v||RM())return;v.getAnimations().forEach(a=>{if(a.id==='slide')a.cancel()});
  const a=v.animate([{transform:`translate3d(${from}px,0,0)`},{transform:'translate3d(0,0,0)'}],{duration:440,easing:'cubic-bezier(.22,1,.36,1)'});a.id='slide'}
-/* swipe left / right to move between tabs: the page follows the finger, then glides into place */
-(()=>{let x0=0,y0=0,t0=0,ok=false,lock=0,dx=0,v=null,bub=null,step=0,canGo=false,raf=0;
- const blocked=t=>detW||ses||$('sheet').classList.contains('on')||$('love').classList.contains('on')||t.closest('input,textarea,select,.bwplot,.seg,[data-noswipe]');
- const settle=(el,b)=>{cancelAnimationFrame(raf);if(b&&b.style.transform){const f=b.style.transform;b.style.transform='';if(!RM())b.animate([{transform:f},{transform:'none'}],{duration:320,easing:'cubic-bezier(.22,1,.36,1)'})}
-  if(el&&el.style.transform){const f=el.style.transform;el.style.transform='';el.style.willChange='';if(!RM())el.animate([{transform:f},{transform:'none'}],{duration:340,easing:'cubic-bezier(.22,1,.36,1)'})}};
- document.addEventListener('touchstart',e=>{if(e.touches.length!==1){ok=false;return}const p=e.touches[0];x0=p.clientX;y0=p.clientY;t0=Date.now();lock=0;dx=0;
+/* swipe left / right between tabs: the next page is drawn beside this one and both follow the finger, like turning a page */
+(()=>{let x0=0,y0=0,t0=0,ok=false,lock=0,dx=0,v=null,n=null,nt='',dir=0,bub=null,step=0,canGo=false,raf=0,lx=0,lt=0,vel=0,busy=false;
+ const W=()=>innerWidth,GAP=28;
+ const blocked=t=>busy||detW||ses||$('sheet').classList.contains('on')||$('love').classList.contains('on')||t.closest('input,textarea,select,.bwplot,.seg,[data-noswipe]');
+ const R={today:()=>rToday(),workouts:()=>rWorkouts(),progress:()=>rProgress()};
+ const peek=t=>{const el=$('v-'+t);if(!el)return null;el.classList.add('peek');el.style.transform=`translate3d(${dir*(W()+GAP)}px,0,0)`;
+  try{keepFigs(el,R[t])}catch(e){}try{fitNow(el)}catch(e){}return el};
+ const unpeek=el=>{if(!el)return;el.classList.remove('peek');el.style.transform='';el.style.paddingBottom=''};
+ const bubT=p=>{if(!bub)return;const s=Math.sin(Math.min(1,Math.abs(p))*Math.PI);bub.style.transform=`translate3d(${p*step}px,0,0) scale(${1+s*.45},${1-s*.1})`};
+ const draw=()=>{raf=0;if(!v)return;
+  if(canGo){v.style.transform=`translate3d(${dx}px,0,0)`;if(n)n.style.transform=`translate3d(${dx+dir*(W()+GAP)}px,0,0)`;bubT(-dx/W())}
+  else{const r=dx*.12;v.style.transform=`translate3d(${r}px,0,0)`;if(bub)bub.style.transform=`translate3d(${-r*.3}px,0,0)`}};
+ const anim=(el,from,to,ms,ease)=>el?el.animate([{transform:from},{transform:to}],{duration:ms,easing:ease,fill:'forwards'}):null;
+ document.addEventListener('touchstart',e=>{if(e.touches.length!==1){ok=false;return}const p=e.touches[0];x0=lx=p.clientX;y0=p.clientY;t0=lt=Date.now();lock=0;dx=0;vel=0;n=null;
   ok=!blocked(e.target)&&x0>16&&x0<innerWidth-16;v=$('v-'+tab);bub=document.querySelector('.tabs .bub')},{passive:true});
- document.addEventListener('touchmove',e=>{if(!ok)return;const p=e.touches[0];dx=p.clientX-x0;const dy=p.clientY-y0;
-  if(!lock){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){ok=false;return}if(Math.abs(dx)>12){lock=1;const o=tabOrder(),i=o.indexOf(tab);
-    canGo=i>=0&&(dx<0?i<o.length-1:i>0);const btn=document.querySelector('.tabs button.on');step=btn?btn.offsetWidth:100;if(v)v.style.willChange='transform'}else return}
-  if(RM())return;cancelAnimationFrame(raf);const d=dx;
-  raf=requestAnimationFrame(()=>{const x=canGo?d*.5:d*.12;if(v)v.style.transform=`translate3d(${x}px,0,0)`;
-   if(bub){const m=Math.min(Math.abs(d),220)/220;bub.style.transform=canGo?`translate3d(${-d/innerWidth*step}px,0,0) scale(${1+m*.25},${1-m*.08})`:`translate3d(${-d*.03}px,0,0)`}})},{passive:true});
- document.addEventListener('touchend',e=>{if(!ok)return;ok=false;const p=e.changedTouches[0];dx=p.clientX-x0;const dy=p.clientY-y0,el=v,b=bub;
-  if(!lock){const o=tabOrder(),i=o.indexOf(tab);lock=1;canGo=i>=0&&(dx<0?i<o.length-1:i>0)}
-  const go=canGo&&Math.abs(dx)>=60&&Math.abs(dy)<=Math.abs(dx)*.6&&(Date.now()-t0<700||Math.abs(dx)>innerWidth*.3);
-  if(!go)return settle(el,b);
-  cancelAnimationFrame(raf);
-  const o=tabOrder(),j=o.indexOf(tab)+(dx<0?1:-1),cur=el&&el.style.transform?parseFloat(el.style.transform.slice(12))||0:0;
-  if(el){el.style.transform='';el.style.willChange=''}
-  if(b&&b.style.transform){b.style.transform=''}
-  swipeFrom=(dx<0?1:-1)*Math.max(120,Math.min(innerWidth*.55,Math.abs(cur)+140));showTab(o[j])},{passive:true});
- document.addEventListener('touchcancel',()=>{if(ok){ok=false;settle(v,bub)}},{passive:true})})();
+ document.addEventListener('touchmove',e=>{if(!ok)return;const p=e.touches[0];dx=p.clientX-x0;const dy=p.clientY-y0,now=Date.now();
+  if(now>lt){vel=.7*vel+.3*((p.clientX-lx)/(now-lt));lx=p.clientX;lt=now}
+  if(!lock){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){ok=false;return}if(Math.abs(dx)<10)return;
+   lock=1;const o=tabOrder(),i=o.indexOf(tab);dir=dx<0?1:-1;nt=o[i+dir]||'';canGo=i>=0&&!!nt;
+   const btn=document.querySelector('.tabs button.on');step=btn?btn.offsetWidth:100;
+   if(RM())return;if(v)v.style.willChange='transform';if(canGo)n=peek(nt)}
+  if(RM())return;
+  if(canGo&&(dx<0?1:-1)!==dir)dx=dir>0?Math.min(dx,0):Math.max(dx,0);
+  if(!raf)raf=requestAnimationFrame(draw)},{passive:true});
+ const finish=()=>{busy=false;if(v){v.style.willChange='';v.getAnimations().forEach(a=>a.cancel());v.style.transform=''}};
+ document.addEventListener('touchend',e=>{if(!ok)return;ok=false;if(raf){cancelAnimationFrame(raf);raf=0}
+  const p=e.changedTouches[0];dx=p.clientX-x0;const dy=p.clientY-y0;
+  if(!lock){const o=tabOrder(),i=o.indexOf(tab);dir=dx<0?1:-1;nt=o[i+dir]||'';canGo=i>=0&&!!nt&&Math.abs(dx)>=60&&Math.abs(dy)<=Math.abs(dx)*.6;
+   if(canGo){swipeDir=dir;showTab(nt)}return}
+  if(canGo&&(dx<0?1:-1)!==dir)dx=0;
+  const flick=(Math.abs(vel)>.45&&Math.sign(vel)===-dir)||(Date.now()-t0<250&&Math.abs(dx)>40);
+  const go=canGo&&(Math.abs(dx)>W()*.33||(flick&&Math.abs(dx)>24));
+  if(RM()||!v){if(go){unpeek(n);swipeDir=dir;showTab(nt)}else unpeek(n);return}
+  busy=true;const ease='cubic-bezier(.25,1,.5,1)';
+  if(!go){const ms=260;anim(v,v.style.transform||'none','translate3d(0,0,0)',ms,ease);
+   if(n)anim(n,n.style.transform,`translate3d(${dir*(W()+GAP)}px,0,0)`,ms,ease);
+   if(bub){const f=bub.style.transform;bub.style.transform='';if(f)bub.animate([{transform:f},{transform:'none'}],{duration:ms,easing:ease})}
+   setTimeout(()=>{const nn=n;finish();if(nn){nn.getAnimations().forEach(a=>a.cancel());unpeek(nn)}},ms+20);return}
+  const left=W()+GAP-Math.abs(dx),ms=Math.max(180,Math.min(340,left/Math.max(1.2,Math.abs(vel)*1.2)));
+  anim(v,v.style.transform,`translate3d(${-dir*(W()+GAP)}px,0,0)`,ms,ease);
+  if(n)anim(n,n.style.transform,'translate3d(0,0,0)',ms,ease);
+  if(bub){const f=bub.style.transform||'none';bub.style.transform='';const ob=bub.style.translate;
+   const btns=[...document.querySelectorAll('.tabs button[data-tab]')],tb=btns.find(b=>b.dataset.tab===nt);
+   if(tb){bub.style.translate=tb.offsetLeft+'px 0';const base=parseFloat(ob)||0,dl=base-tb.offsetLeft;
+    bub.animate([{transform:f.replace(/translate3d\(([-\d.]+)px/,(m,x)=>`translate3d(${(+x)+dl}px`)},{transform:'none'}],{duration:ms+60,easing:'cubic-bezier(.25,1,.5,1)'})}}
+  setTimeout(()=>{const nn=n,t=nt;finish();
+   if(nn){nn.getAnimations().forEach(a=>a.cancel());nn.classList.remove('peek');nn.style.transform=''}
+   tab=t;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+t));
+   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+   bubAt=null;moveBub(false);window.scrollTo(0,0);requestAnimationFrame(()=>fitNow())},ms);
+  },{passive:true});
+ document.addEventListener('touchcancel',()=>{if(!ok)return;ok=false;if(raf){cancelAnimationFrame(raf);raf=0}const nn=n;finish();unpeek(nn);if(bub)bub.style.transform=''},{passive:true})})();
 let swipeFrom=0;
+
 let swipeDir=0;
 /* fold-outs grow open and shrink closed */
 document.addEventListener('click',e=>{const sm=e.target.closest('details.acc>summary,details.h>summary');if(!sm||(e.target.closest('button,a,input')&&e.target.closest('button,a,input')!==sm))return;
@@ -2032,6 +2062,11 @@ html.dark .view .hello{color:#fff!important;-webkit-text-fill-color:#fff}
 .th{color:#fff}
 .th p,.th h2,.th h3,.th span,.th b{color:#fff;text-shadow:0 1px 2px rgba(30,10,90,.28)}
 .th p{opacity:1}
+</style>
+<style>
+/* the next page, drawn beside this one while swiping */
+.view.peek{display:block!important;position:fixed;left:0;right:0;top:0;height:100vh;overflow:hidden;z-index:1;pointer-events:none;will-change:transform}
+.view.peek.enter>*{animation:none}
 </style>
 <style id="darkfix">
 html.dark{color-scheme:dark;--bg:#000;--card:#1c1c1e;--ink:#fff;--mute:rgba(235,235,245,.6);--line:rgba(84,84,88,.55);--fill:rgba(118,118,128,.24);

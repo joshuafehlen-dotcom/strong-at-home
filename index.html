@@ -579,7 +579,7 @@ const BACK='<svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>';
 const XI='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
 /* ---------- state & storage ---------- */
-const APPV=30;
+const APPV=31;
 const KEY='strong-at-home-v1';
 const DEF=()=>({wv:5,updated:0,planId:'',planStart:'',bw:[],bwSkip:'',bwAsked:'',prefs:{len:30,unit:'lb',rest:60},plan:[],swaps:{},last:{},hist:[]});
 function norm(s){
@@ -813,7 +813,9 @@ const LOVE=['Your husband loves you','Your husband thinks you look hot today.','
 let loveT=null;
 function loveCheck(){if(!ses||ses.loveDone)return;const N=sesSteps().length;if(N<3)return;
  if(ses.loveAt==null){ses.loveAt=Math.max(1,Math.floor(N*(.3+Math.random()*.4)));saveSes()}
- if(ses.step>=ses.loveAt&&ses.step<N){ses.loveDone=1;saveSes();loveShow()}}
+ if(ses.step>=ses.loveAt&&ses.step<N){if(faceStep(ses.step))return;ses.loveDone=1;saveSes();loveShow()}}
+/* the love note never shares a step with the family face: it waits for the next step without one */
+function faceStep(k){const c=sesSteps()[k];return !!(c&&ses.face&&FACES[ses.face.k]&&stepMove(c).m===ses.face.m)}
 function loveShow(){let last=-1;try{last=+localStorage.getItem('strong-at-home-love')}catch(e){}
  let i=Math.floor(Math.random()*LOVE.length);if(i===last)i=(i+1+Math.floor(Math.random()*(LOVE.length-1)))%LOVE.length;
  try{localStorage.setItem('strong-at-home-love',String(i))}catch(e){}

@@ -580,7 +580,7 @@ const BACK='<svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>';
 const XI='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
 /* ---------- state & storage ---------- */
-const APPV=37;
+const APPV=38;
 const KEY='strong-at-home-v1';
 const DEF=()=>({wv:5,updated:0,planId:'',planStart:'',bw:[],bwSkip:'',bwAsked:'',prefs:{len:30,unit:'lb',rest:60},plan:[],swaps:{},last:{},hist:[]});
 function norm(s){
@@ -634,7 +634,9 @@ function showTab(t){let sd=swipeDir,sf=swipeFrom;swipeDir=0;swipeFrom=0;if(t==='
 function keepFigs(el,fn){if(!el)return fn();const key=c=>c.dataset.m+'|'+(c.dataset.face||'')+'|'+c.className.replace(/\s*f3\b/,'').trim(),pool={};
  el.querySelectorAll('canvas.f3[data-m]').forEach(c=>{(pool[key(c)]=pool[key(c)]||[]).push(c)});fn();
  el.querySelectorAll('canvas.f3[data-m],svg.fig[data-m]').forEach(n=>{const q=pool[key(n)];if(q&&q.length)n.replaceWith(q.shift())})}
-function renderAll(){syncTabs();if(tab==='today'&&!st.planId){showTab('workouts');return}(({today:rToday,workouts:rWorkouts,progress:rProgress})[tab]||rToday)();if(detW)rDetail();if(ses)rSess();requestAnimationFrame(()=>{fitNow();moveBub(false)})}
+/* small version line at the bottom of each tab */
+function addVer(el){if(!el||el.querySelector(':scope>.vfoot'))return;const p=document.createElement('p');p.className='vfoot';p.textContent='Version '+APPV;el.appendChild(p)}
+function renderAll(){syncTabs();if(tab==='today'&&!st.planId){showTab('workouts');return}(({today:rToday,workouts:rWorkouts,progress:rProgress})[tab]||rToday)();addVer($('v-'+tab));if(detW)rDetail();if(ses)rSess();requestAnimationFrame(()=>{fitNow();moveBub(false)})}
 function syncTabs(){const b=document.querySelector('.tabs [data-tab=today]');if(!b)return;b.hidden=!st.planId;b.style.display=st.planId?'':'none';document.querySelector('.tabs').style.gridTemplateColumns=`repeat(${st.planId?3:2},1fr)`}
 /* fill the screen: with nothing unfolded, one element per tab stretches or shrinks so the page ends just above the tab bar */
 const fitV={};
@@ -712,7 +714,8 @@ const turn=(()=>{const GAP=28,R={today:()=>rToday(),workouts:()=>rWorkouts(),pro
  function start(t,d){if(busy)return false;const el=$('v-'+t),c=$('v-'+tab);if(!el||!c||el===c)return false;
   cur=c;nt=t;dir=d;W=innerWidth;bub=document.querySelector('.tabs .bub');const on=document.querySelector('.tabs button.on'),tb=document.querySelector(`.tabs button[data-tab="${t}"]`);bw=on?on.offsetWidth:100;step=on&&tb?tb.offsetLeft-on.offsetLeft:dir*bw;
   const g=geo();el.classList.add('peek');Object.assign(el.style,{left:g.l+'px',width:g.w+'px',top:g.t+'px',transformOrigin:`50% ${innerHeight/2-g.t}px`});
-  try{keepFigs(el,R[t])}catch(e){}try{fitNow(el)}catch(e){}
+  try{keepFigs(el,R[t])}catch(e){}addVer(el);try{fitNow(el)}catch(e){}
+  try{draw3D(performance.now())}catch(e){}
   oy=scrollY;const ct=cur.getBoundingClientRect().top;cur.style.transformOrigin=`50% ${innerHeight/2-ct}px`;cur.style.willChange='transform';
   nxt=el;paint(0);return true}
  function finish(ok){an.forEach(a=>a.cancel());an=[];
@@ -1232,7 +1235,8 @@ function draw3D(ts){
  document.querySelectorAll('svg.fig[data-m]:not(.burst)').forEach(sv=>{if(!F.has(sv.dataset.m))return;const c=document.createElement('canvas');c.className=sv.getAttribute('class')+' f3';c.dataset.m=sv.dataset.m;if(sv.dataset.face!=null)c.dataset.face=sv.dataset.face;c.setAttribute('aria-hidden','true');sv.replaceWith(c)});
  let stills=0;const vh=innerHeight;
  document.querySelectorAll('canvas.f3[data-m]').forEach(c=>{const r=c.getBoundingClientRect();if(!r.width||r.bottom<0||r.top>vh)return;
-  const dpr=Math.min(2,devicePixelRatio||1),s=Math.min(1,1024/Math.max(r.width*dpr,r.height*dpr)),W=Math.round(r.width*dpr*s),H=Math.round(r.height*dpr*s);
+  /* size from layout (offsetWidth), not the on-screen box, so a page-turn's shrink never rebuilds the canvas */
+  const lw=c.offsetWidth||r.width,lh=c.offsetHeight||r.height,dpr=Math.min(2,devicePixelRatio||1),s=Math.min(1,1024/Math.max(lw*dpr,lh*dpr)),W=Math.round(lw*dpr*s),H=Math.round(lh*dpr*s);
   if(c.width!==W||c.height!==H){c.width=W;c.height=H;delete c.dataset.done}
   const still=!!c.closest('.art,.ph')||matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fo=faceOpt(c,ts,still);if(still){if(c.dataset.done||stills>2)return;stills++;F.render(c,c.dataset.m,null,fo);c.dataset.done=1}else F.render(c,c.dataset.m,ts/1000,fo)});
@@ -1266,7 +1270,7 @@ addEventListener('load',()=>setTimeout(()=>{const s=document.createElement('scri
 /* ---------- animation ---------- */
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;let lastF=0;
 function anim(ts){
- if(ts-lastF>40){lastF=ts;const k=still?1:.5-.5*Math.cos(ts/2300*2*Math.PI);
+ if(ts-lastF>40&&!turn.active){lastF=ts;const k=still?1:.5-.5*Math.cos(ts/2300*2*Math.PI);
   document.querySelectorAll('svg.fig[data-m]').forEach(sv=>{if(sv.getClientRects().length)sv.innerHTML=figSVG(sv.dataset.m,k)});
   draw3D(ts)}
  requestAnimationFrame(anim);
@@ -2074,6 +2078,10 @@ html.dark .view .hello{color:#fff!important;-webkit-text-fill-color:#fff}
 /* the next page, drawn beside this one while swiping */
 .view.peek{display:block!important;position:fixed;right:auto;height:100vh;overflow:hidden;z-index:1;pointer-events:none;will-change:transform;box-sizing:border-box}
 .view.peek.enter>*{animation:none}
+</style>
+<style>
+.view>.vfoot{margin:14px 0 0;text-align:center;font:500 12px/1.2 var(--sf);color:var(--mute);letter-spacing:.02em}
+.view.tight>.vfoot{margin-top:2px;font-size:11px;line-height:1}
 </style>
 <style id="darkfix">
 html.dark{color-scheme:dark;--bg:#000;--card:#1c1c1e;--ink:#fff;--mute:rgba(235,235,245,.6);--line:rgba(84,84,88,.55);--fill:rgba(118,118,128,.24);

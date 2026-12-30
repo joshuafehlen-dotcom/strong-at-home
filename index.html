@@ -580,7 +580,7 @@ const BACK='<svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>';
 const XI='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
 /* ---------- state & storage ---------- */
-const APPV=38;
+const APPV=39;
 const KEY='strong-at-home-v1';
 const DEF=()=>({wv:5,updated:0,planId:'',planStart:'',bw:[],bwSkip:'',bwAsked:'',prefs:{len:30,unit:'lb',rest:60},plan:[],swaps:{},last:{},hist:[]});
 function norm(s){
@@ -832,7 +832,7 @@ function rToday(){
  const row=(w,h,on,lab)=>`<button class="${h?'dn':''} ${on?'on':''}" data-act="pickw" data-w="${w.id}" aria-pressed="${on}"><i class="ck" aria-hidden="true"></i><span><b>${esc(w.n)}</b><em>${h?(lab||'Done')+' '+esc(dayName(h.d)):esc(w.g)}</em></span></button>`;
  const week=acc('week',`<span class="wks">${ring(pct,44)}<span><b>${n} of ${g} done this week</b><em>Week ${wk} · ${PH[phaseOf(wk)]}${streak()?` · <span class="flame">${streak()} wk streak</span>`:''}</em></span></span>`,
   `<div class="wl">${st.plan.map((x,i)=>row(WM[x.w],done[i],!done[i]&&x.w===sel&&!!pickW)).join('')}${extra.map(h=>row(WM[h.w],h,false,'Bonus')).join('')}</div>${all?'':'<p class="off" style="margin:10px 4px 2px;font-size:14px">Tap any workout to do it next. Any order, any day.</p>'}`);
- $('v-today').innerHTML=`${head.replace('</p>',` · <button class="lnk hlnk" data-tab="workouts">${esc((PM[st.planId]||{}).n||'Plan')}</button></p>`)}<h1>Today</h1>${resume}${card}${week}`;
+ $('v-today').innerHTML=`${head}<h1>Today</h1>${resume}${card}${week}`;
 }
 
 /* ---------- Workouts ---------- */

@@ -27,16 +27,16 @@ export default function (E) {
 
   // ---------- sumo RDL ----------
   // arms long, a little forward of the body, both hands wrapping the top head of one hanging dumbbell (forearms clear the belly)
-  const hang = { ls: [36, -12, 0], rs: [36, -12, 0], le: 5, re: 5 };
+  const hang = { ls: [36, -12, 0], rs: [36, -12, 0], le: 5, re: 5, lwf: 20, rwf: 20 };
   const srdA = P(both('h', [8, 20, 40]), both('k', 12), both('f', -2), hang);
   const srdB = P({ b: [66, 0, 0], n: [-16, 0] }, both('h', [86, 22, 40]), both('k', 26), both('f', 0), { ls: [84, -12, 0], rs: [84, -12, 0], le: 5, re: 5 });
-  d('srd', { view: -50, db: 'hang', T: 3.4, keys: [srdA, srdB] });
+  d('srd', { view: -50, db: 'hang', dbOff: [-.01], T: 3.4, keys: [srdA, srdB] });
 
   // ---------- pulse sumo squat ----------
   const plsA = P(both('h', [0, 18, 45]), both('k', 3), both('f', 3), hang);
   const plsB = P({ b: [18, 0, 0], n: [-6, 0] }, both('h', [98, 48, -2]), both('k', 100), both('f', -20), { ls: [42, -12, 0], rs: [42, -12, 0], le: 5, re: 5 });
   const plsP = mix(plsB, plsA, .2);
-  d('pls', { view: 15, db: 'hang', loop: 'cycle', T: 4.7, keys: [
+  d('pls', { view: 15, db: 'hang', dbOff: [-.01], loop: 'cycle', T: 4.7, keys: [
     P(plsA, { w: 1.6, hold: .12 }), P(plsB, { w: .5, hold: .06 }), P(plsP, { w: .5, hold: .06 }),
     P(plsB, { w: .5, hold: .06 }), P(plsP, { w: .5, hold: .06 }), P(plsB, { w: 1.1, hold: .06 })] });
 

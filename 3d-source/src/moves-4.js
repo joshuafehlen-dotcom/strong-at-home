@@ -55,7 +55,7 @@ export default function (E) {
     const hang = P(FL, { ls: [32, -9, 0], rs: [32, -9, 0], le: 10, re: 10 }); // standing, dumbbell hanging in front of the hips
     const top = P(FL, { ls: [162, -12, 0], rs: [162, -12, 0], le: 12, re: 12 });
     const bot = { b: [58, 0, 0], n: [-28, 0], lh: [140, 36, 8], rh: [140, 36, 8], lk: 134, rk: 134, lf: -46, rf: -46, ls: [60, -14, 0], rs: [60, -14, 0], le: 2, re: 2 };
-    d('ftp', { view: -40, db: 'hand2', loop: 'cycle', T: 6.4, thumb: 0, keys: [P(bot, { hold: .15, w: 1.4 }), P(hang, { hold: .05, w: .8 }), P(chest, { hold: .1 }), P(top, { hold: .25 }), P(chest, { hold: .1, w: .8 }), P(hang, { hold: .05, w: 1.4 })] });
+    d('ftp', { view: -40, db: 'chest', dbOff: [.02, -.03], loop: 'cycle', T: 6.4, thumb: 0, keys: [P(bot, { hold: .15, w: 1.4 }), P(hang, { hold: .05, w: .8 }), P(chest, { hold: .1 }), P(top, { hold: .25 }), P(chest, { hold: .1, w: .8 }), P(hang, { hold: .05, w: 1.4 })] });
   }
 
   // ---------- curtsy lunge to knee drive (right leg) ----------

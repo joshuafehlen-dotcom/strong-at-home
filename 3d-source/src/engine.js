@@ -271,24 +271,29 @@ function props(m) {
   dbs.forEach(d => (d.visible = false)); mat.visible = !!m.mat; step.visible = !!m.step; bandMesh.visible = false;
   if (m.db === 'both' || m.db === 'l') placeDumbbell(dbs[0], 'LeftHand');
   if (m.db === 'both' || m.db === 'r') placeDumbbell(dbs[1], 'RightHand');
-  if (m.db === 'chest') { // one dumbbell held vertically between the hands
-    const p = bp('LeftHand').add(bp('RightHand')).multiplyScalar(.5), q = bq('Spine').multiply(CANON.Spine.clone().invert());
-    dbs[0].position.copy(p.add(V(0, -.03, .02).applyQuaternion(q))); dbs[0].quaternion.copy(q); dbs[0].visible = true;
+  // Two-handed holds are placed from the palm centres (not the wrists), so the iron heads sit beside or above the hands
+  // instead of through the fingers. m.dbOff = [along the dumbbell, forward] in metres fine-tunes a move.
+  const palm = h => bp(h).add(V(0, -.07, 0).applyQuaternion(bq(h).multiply(CANON[h].clone().invert())));
+  const pm = () => palm('LeftHand').add(palm('RightHand')).multiplyScalar(.5), off = m.dbOff || [];
+  if (m.db === 'chest') { // one dumbbell held upright in front of the chest, both hands around the handle (goblet)
+    const q = bq('Spine').multiply(CANON.Spine.clone().invert());
+    dbs[0].position.copy(pm().add(V(0, off[0] ?? 0, off[1] ?? 0).applyQuaternion(q))); dbs[0].quaternion.copy(q); dbs[0].visible = true;
   }
-  if (m.db === 'chestlevel') { // one dumbbell held level (handle left-right) between both hands, e.g. russian twist
-    const p = bp('LeftHand').add(bp('RightHand')).multiplyScalar(.5), q = bq('Spine').multiply(CANON.Spine.clone().invert());
-    dbs[0].position.copy(p.add(V(0, -.04, .03).applyQuaternion(q))); dbs[0].quaternion.copy(q.multiply(QZ(90))); dbs[0].visible = true;
+  if (m.db === 'chestlevel') { // one dumbbell held level between both hands, handle running from palm to palm (russian twist)
+    const a = palm('LeftHand'), b = palm('RightHand'), q = bq('Spine').multiply(CANON.Spine.clone().invert());
+    const dir = b.clone().sub(a).normalize(), qa = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dir);
+    dbs[0].position.copy(a.add(b).multiplyScalar(.5).add(V(0, off[0] ?? 0, off[1] ?? .01).applyQuaternion(q))); dbs[0].quaternion.copy(qa); dbs[0].visible = true;
   }
-  if (m.db === 'hang') { // one dumbbell hanging straight down, both hands holding the top end (sumo squat)
-    const p = bp('LeftHand').add(bp('RightHand')).multiplyScalar(.5);
-    dbs[0].position.copy(p.add(V(0, -.11, 0))); dbs[0].quaternion.identity(); dbs[0].visible = true;
+  if (m.db === 'hang') { // one dumbbell hanging straight down, both hands holding the handle under the top head (sumo squat)
+    dbs[0].position.copy(pm().add(V(0, off[0] ?? 0, 0))); dbs[0].quaternion.identity(); dbs[0].visible = true;
   }
-  if (m.db === 'hips') { const p = bp('Hips'), q = bq('Hips').multiply(CANON.Hips.clone().invert()), o = m.dbOff || [.02, .13];
+  if (m.db === 'hips') { const q = bq('Hips').multiply(CANON.Hips.clone().invert()), o = m.dbOff || (m.dbGrip ? [0, -.04] : [.02, .13]);
+    const p = m.dbGrip ? pm() : bp('Hips'); // dbGrip: the dumbbell lies across the hips right under the palms, so the hands stay on it
     dbs[0].position.copy(p.add(V(0, o[0], o[1]).applyQuaternion(q))); dbs[0].quaternion.copy(q.multiply(QZ(90))); dbs[0].visible = true; }
   if (m.db === 'hand2') { // one dumbbell held by both hands at one end (overhead triceps, pullover)
-    const p = bp('LeftHand').add(bp('RightHand')).multiplyScalar(.5), q = bq('LeftForeArm').multiply(CANON.LeftForeArm.clone().invert());
-    if (m.dbHang) { dbs[0].position.copy(p.add(V(0, -.11, 0))); dbs[0].quaternion.identity(); } // hangs straight down from the hands
-    else { dbs[0].position.copy(p.add(V(0, -.09, 0).applyQuaternion(q))); dbs[0].quaternion.copy(q); }
+    const p = pm(), q = bq('LeftForeArm').multiply(CANON.LeftForeArm.clone().invert());
+    if (m.dbHang) { dbs[0].position.copy(p.add(V(0, off[0] ?? .02, 0))); dbs[0].quaternion.identity(); } // hangs straight down from the hands
+    else { dbs[0].position.copy(p.add(V(0, off[0] ?? -.02, 0).applyQuaternion(q))); dbs[0].quaternion.copy(q); }
     dbs[0].visible = true;
   }
 }

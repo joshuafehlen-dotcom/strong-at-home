@@ -1,0 +1,2 @@
+const {chromium}=require('playwright');(async()=>{const[,,mod,id,key,target]=process.argv;const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto(`http://localhost:${process.env.PORT||8790}/coll/handsolve.html?mod=${mod}&id=${id}&key=${key}&tgt=${target}&at=${process.env.AT||""}`);await p.waitForFunction(()=>document.title==='done',null,{timeout:900000});console.log(await p.evaluate(()=>window.OUT));await b.close()})();

@@ -5,7 +5,7 @@
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
 (async()=>{const b=await chromium.launch();const pg=await b.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
  let src=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
- src=src.replace('renderAll();requestAnimationFrame(anim);initSync();','window.__t={fit,M,W,WARM,COOL,HOLD,UNI,FAST,blocksFor,repsAt};renderAll();requestAnimationFrame(anim);initSync();');
+ src=src.replace('showTab(tab);requestAnimationFrame(anim);initSync();','window.__t={fit,M,W,WARM,COOL,HOLD,UNI,FAST,blocksFor,repsAt};showTab(tab);requestAnimationFrame(anim);initSync();');
  await pg.route('http://app.test/**',r=>r.request().url().endsWith('/index.html')?r.fulfill({body:src,contentType:'text/html'}):r.fulfill({status:404,body:''}));
  await pg.goto('http://app.test/index.html');await pg.waitForTimeout(500);
  const res=await pg.evaluate(()=>{const {fit,M,W,WARM,COOL,HOLD,UNI,FAST,blocksFor,repsAt}=window.__t;const bad=[],seen=new Map();let n=0;

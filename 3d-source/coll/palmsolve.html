@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><body><script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/examples/jsm/":"../node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// coordinate descent on one key's ls/rs so the palms come within TARGET cm (holding one dumbbell together), staying close to the original angles
+import * as E from '../src/engine.js';import * as THREE from 'three';
+const q=new URLSearchParams(location.search);const mod=await import(q.get('mod')+'?'+Date.now());mod.default(E);await E.init('../woman-hq.glb');
+const id=q.get('id'),ki=+q.get('key'),TG=+(q.get('target')||7)/100;const m=mod.SPEC[id];const B=E.engine.B;const cv=document.createElement('canvas');cv.width=24;cv.height=32;
+const palm=h=>{const b=B[h];const p=b.getWorldPosition(new THREE.Vector3());const c=b.children.find(x=>/Middle1/.test(x.name));return c?p.lerp(c.getWorldPosition(new THREE.Vector3()),.7):p};
+const base=JSON.parse(JSON.stringify(m.keys[ki]));let cur={ls:[...(base.ls||[0,0,0])],rs:[...(base.rs||[0,0,0])],le:base.le||0,re:base.re||0};
+// time at which the key is reached: pose the key alone as a static move
+const f=()=>{const k={...base,ls:cur.ls,rs:cur.rs,le:cur.le,re:cur.re};E.define('__t',{...m,alt:false,loop:'cycle',keys:[k,k]});E.render(cv,'__t',0);
+ const d=palm('LeftHand').distanceTo(palm('RightHand'));let dev=0;for(const s of['ls','rs'])for(let i=0;i<3;i++)dev+=Math.abs(cur[s][i]-(base[s]||[0,0,0])[i]);dev+=Math.abs(cur.le-(base.le||0))+Math.abs(cur.re-(base.re||0));
+ return Math.max(0,d-TG)*100*10+dev*.02};
+let best=f();for(let step=8;step>=.5;step/=2)for(let it=0;it<30;it++){let imp=false;for(const s of['ls','rs'])for(let i=0;i<3;i++)for(const dd of[step,-step]){cur[s][i]+=dd;const c=f();if(c<best-1e-6){best=c;imp=true}else cur[s][i]-=dd}
+ for(const s of['le','re'])for(const dd of[step,-step]){cur[s]+=dd;const c=f();if(c<best-1e-6){best=c;imp=true}else cur[s]-=dd}if(!imp)break}
+f();window.OUT={cur:JSON.stringify(cur),dist:+(palm('LeftHand').distanceTo(palm('RightHand'))*100).toFixed(1)};document.title='done';</script></body></html>

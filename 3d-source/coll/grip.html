@@ -1,0 +1,45 @@
+<!DOCTYPE html><html><head><style>body{margin:0;font:12px sans-serif}.g{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}.c b{display:block;background:#fff;padding:2px 4px}.c img{width:100%}</style></head><body><div class="g" id="g"></div>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/examples/jsm/":"../node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// Grip checker: how far each dumbbell's iron heads (and the handle's ends) sit inside the hand holding it.
+// URL: grip.html?mod=../src/moves-1.js&ids=a,b&n=60&shots=1
+import * as E from '../src/engine.js';
+import * as THREE from 'three';
+const q=new URLSearchParams(location.search);
+const mod=await import(q.get('mod')+'?'+Date.now());mod.default(E);
+await E.init('../woman-hq.glb');
+for(const o of (q.get('off')||'').split('|').filter(Boolean)){const[id,v]=o.split(':');mod.SPEC[id].dbOff=v.split(',').map(Number)}
+const N=+(q.get('n')||60),SHOTS=q.get('shots')==='1';
+let scene=E.engine.root;while(scene.parent)scene=scene.parent;
+let mesh;E.engine.root.traverse(o=>{if(o.isSkinnedMesh)mesh=o});
+const g=mesh.geometry,NV=g.attributes.position.count,bones=mesh.skeleton.bones;
+const si=g.attributes.skinIndex,sw=g.attributes.skinWeight;
+// hand vertices (dominant bone = a hand or finger bone)
+const HAND={L:[],R:[]};
+for(let i=0;i<NV;i++){let b=0,bw=-1;for(let k=0;k<4;k++){const w=sw.getComponent(i,k);if(w>bw){bw=w;b=si.getComponent(i,k)}}const n=bones[b].name;
+ if(/^Left(Hand|.*(Thumb|Index|Middle|Ring|Pinky))/.test(n))HAND.L.push(i);else if(/^Right(Hand|.*(Thumb|Index|Middle|Ring|Pinky))/.test(n))HAND.R.push(i);}
+const DBS=[];scene.traverse(o=>{if(o.isGroup&&o.children.length===3&&o.children.every(c=>c.geometry&&c.geometry.type==='CylinderGeometry'))DBS.push(o)});
+const v=new THREE.Vector3(),inv=new THREE.Matrix4();
+function handDepth(d,list){ // max depth of hand vertices inside the heads; count of those deeper than 5 mm
+ d.updateMatrixWorld(true);inv.copy(d.matrixWorld).invert();let mx=0,cnt=0,at=null;
+ for(const i of list){v.fromBufferAttribute(g.attributes.position,i);mesh.applyBoneTransform(i,v);v.applyMatrix4(mesh.matrixWorld);const w=v.clone();v.applyMatrix4(inv);
+  const rr=Math.hypot(v.x,v.z);for(const s of[-1,1]){const ay=Math.abs(v.y-s*.095);if(ay<.0325&&rr<.045){const dep=Math.min(.045-rr,.0325-ay);if(dep>.005)cnt++;if(dep>mx){mx=dep;at=w}}}}
+ return{mx,cnt,at};}
+const cv=document.createElement('canvas');cv.width=24;cv.height=32;
+const OUT={};const ids=(q.get('ids')||'').split(',').filter(Boolean);
+const R=SHOTS?new THREE.WebGLRenderer({canvas:Object.assign(document.createElement('canvas'),{width:400,height:400}),antialias:true,preserveDrawingBuffer:true}):null;
+if(R){R.setSize(400,400,false);R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.ACESFilmicToneMapping}
+const cam=new THREE.PerspectiveCamera(30,1,.01,20);
+for(const id of (ids.length?ids:mod.ORDER)){const m=mod.SPEC[id];if(!m||!m.db){continue}
+ const T=(m.T||2.6)*(m.alt&&m.loop!=='cycle'?2:1);let worst={mx:0,cnt:0,t:0,hand:''};
+ for(let k=0;k<N;k++){const t=k/N*T;E.render(cv,id,t);mesh.updateMatrixWorld(true);
+  for(const d of DBS){if(!d.visible)continue;const p=d.getWorldPosition(new THREE.Vector3());
+   const lh=E.engine.B.LeftHand.getWorldPosition(new THREE.Vector3()),rh=E.engine.B.RightHand.getWorldPosition(new THREE.Vector3());
+   const lists=(m.db==='both'||m.db==='l'||m.db==='r')?[p.distanceTo(lh)<p.distanceTo(rh)?'L':'R']:['L','R'];
+   for(const h of lists){const r=handDepth(d,HAND[h]);if(r.mx>worst.mx)worst={mx:r.mx,cnt:r.cnt,t,hand:h,at:r.at?r.at.toArray():null}}}}
+ OUT[id]={db:m.db,T,maxcm:+(worst.mx*100).toFixed(1),cnt:worst.cnt,frac:+(worst.t/T).toFixed(3),hand:worst.hand};
+ const ATS=(q.get('at')||'').split(',').filter(Boolean).map(Number);if(R)for(const tt of (ATS.length?ATS.map(a=>a*T):[worst.t])){E.render(cv,id,tt);const hb=E.engine.B[worst.hand==='R'?'RightHand':'LeftHand']||E.engine.B.RightHand;const fr=(tt/T).toFixed(2);const tp=hb.getWorldPosition(new THREE.Vector3());
+  for(const yaw of(ATS.length?[0,90]:[0,90,180,270])){const y=yaw*Math.PI/180;cam.position.set(tp.x+Math.sin(y)*.45,tp.y+.08,tp.z+Math.cos(y)*.45);cam.lookAt(tp);R.setClearColor(0xece3df,1);R.render(scene,cam);
+   const d2=document.createElement('div');d2.className='c';d2.innerHTML=`<b>${id} f=${fr} yaw${yaw}</b><img src="${R.domElement.toDataURL()}">`;document.getElementById('g').appendChild(d2)}}}
+window.OUT=OUT;document.title='done';
+</script></body></html>

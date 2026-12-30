@@ -1,0 +1,3 @@
+const {chromium}=require('playwright');(async()=>{const[,,mod,ids]=process.argv;const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto(`http://localhost:${process.env.PORT||8790}/coll/gripopt.html?mod=${mod}&ids=${ids}&n=${process.env.N||24}&amax=${process.env.AMAX||.05}`);await p.waitForFunction(()=>document.title==='done',null,{timeout:3600000,polling:1000});
+const o=await p.evaluate(()=>window.OUT);for(const id in o)console.log(id,JSON.stringify(o[id]));await b.close()})();

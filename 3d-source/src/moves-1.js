@@ -61,10 +61,10 @@ export default function (E) {
   d('gs', { view: -50, db: 'chest', T: 3.2, keys: [gsA, gsB] });
 
   // arms straight, hanging just in front of the body; both hands wrap the top head of one hanging dumbbell
-  const hang = { ls: [24, -17, 0], rs: [24, -17, 0] };
+  const hang = { ls: [24, -17, 0], rs: [24, -17, 0], lwf: 20, rwf: 20 };
   const susA = P(both('h', [0, 18, 45]), both('k', 3), both('f', 3), hang);
-  const susB = P({ b: [18, 0, 0], n: [-6, 0] }, both('h', [98, 48, -2]), both('k', 100), both('f', -20), { ls: [34, -17, 0], rs: [34, -17, 0] });
-  d('sus', { view: 10, db: 'hang', T: 3.2, keys: [susA, susB] });
+  const susB = P({ b: [18, 0, 0], n: [-6, 0] }, both('h', [98, 48, -2]), both('k', 100), both('f', -20), { ls: [34, -17, 0], rs: [34, -17, 0], lwf: 20, rwf: 20 });
+  d('sus', { view: 10, db: 'hang', dbOff: [.03], T: 3.2, keys: [susA, susB] });
 
   const bsqA = P(bsA);
   const bsqB = P(bsB); // arms rise forward to shoulder height as counterbalance
@@ -161,9 +161,9 @@ export default function (E) {
   d('gb', { view: -80, el: 14, mat: 1, loop: 'cycle', T: 5, keys: bridge(gbA, gbB) });
 
   // upper arms on the floor ~15-25 deg out from the body, forearms up to the dumbbell ends on the hip crease
-  const hgbA = P(gbA, { ls: [0, 18, 35], rs: [0, 18, 35], le: 75, re: 75, lw: 0, rw: 0 });
-  const hgbB = P(gbB, { ls: [0, 20, 35], rs: [0, 20, 35], le: 65, re: 65, lw: 0, rw: 0 }); // at the top the elbows lift a little to keep hold
-  d('hgb', { view: -60, el: 18, mat: 1, db: 'hips', dbOff: [-.025, .19], loop: 'cycle', T: 5, keys: bridge(hgbA, hgbB) });
+  const hgbA = P(gbA, { ls: [34.5, -2.5, 24], rs: [34.5, -2.5, 24], le: 10.5, re: 10.5, lw: 0, rw: 0 });
+  const hgbB = P(gbB, { ls: [33.5, -1.5, 39], rs: [33.5, -1.5, 39], le: 11, re: 11, lw: 0, rw: 0 }); // palms rest on top of the two iron ends
+  d('hgb', { view: -60, el: 18, mat: 1, db: 'hips', dbOff: [.01, .19], loop: 'cycle', T: 5, keys: bridge(hgbA, hgbB) });
 
   const bgbA = P(gbA, both('h', [62, 12, 4]));
   const bgbB = P(gbB, both('h', [1, 12, 4]));

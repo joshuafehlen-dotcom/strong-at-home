@@ -271,24 +271,29 @@ function props(m) {
   dbs.forEach(d => (d.visible = false)); mat.visible = !!m.mat; step.visible = !!m.step; bandMesh.visible = false;
   if (m.db === 'both' || m.db === 'l') placeDumbbell(dbs[0], 'LeftHand');
   if (m.db === 'both' || m.db === 'r') placeDumbbell(dbs[1], 'RightHand');
-  if (m.db === 'chest') { // one dumbbell held vertically between the hands
-    const p = bp('LeftHand').add(bp('RightHand')).multiplyScalar(.5), q = bq('Spine').multiply(CANON.Spine.clone().invert());
-    dbs[0].position.copy(p.add(V(0, -.03, .02).applyQuaternion(q))); dbs[0].quaternion.copy(q); dbs[0].visible = true;
+  // Two-handed holds are placed from the palm centres (not the wrists), so the iron heads sit beside or above the hands
+  // instead of through the fingers. m.dbOff = [along the dumbbell, forward] in metres fine-tunes a move.
+  const palm = h => bp(h).add(V(0, -.07, 0).applyQuaternion(bq(h).multiply(CANON[h].clone().invert())));
+  const pm = () => palm('LeftHand').add(palm('RightHand')).multiplyScalar(.5), off = m.dbOff || [];
+  if (m.db === 'chest') { // one dumbbell held upright in front of the chest, both hands around the handle (goblet)
+    const q = bq('Spine').multiply(CANON.Spine.clone().invert());
+    dbs[0].position.copy(pm().add(V(0, off[0] ?? 0, off[1] ?? 0).applyQuaternion(q))); dbs[0].quaternion.copy(q); dbs[0].visible = true;
   }
-  if (m.db === 'chestlevel') { // one dumbbell held level (handle left-right) between both hands, e.g. russian twist
-    const p = bp('LeftHand').add(bp('RightHand')).multiplyScalar(.5), q = bq('Spine').multiply(CANON.Spine.clone().invert());
-    dbs[0].position.copy(p.add(V(0, -.04, .03).applyQuaternion(q))); dbs[0].quaternion.copy(q.multiply(QZ(90))); dbs[0].visible = true;
+  if (m.db === 'chestlevel') { // one dumbbell held level between both hands, handle running from palm to palm (russian twist)
+    const a = palm('LeftHand'), b = palm('RightHand'), q = bq('Spine').multiply(CANON.Spine.clone().invert());
+    const dir = b.clone().sub(a).normalize(), qa = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dir);
+    dbs[0].position.copy(a.add(b).multiplyScalar(.5).add(V(0, off[0] ?? 0, off[1] ?? .01).applyQuaternion(q))); dbs[0].quaternion.copy(qa); dbs[0].visible = true;
   }
-  if (m.db === 'hang') { // one dumbbell hanging straight down, both hands holding the top end (sumo squat)
-    const p = bp('LeftHand').add(bp('RightHand')).multiplyScalar(.5);
-    dbs[0].position.copy(p.add(V(0, -.11, 0))); dbs[0].quaternion.identity(); dbs[0].visible = true;
+  if (m.db === 'hang') { // one dumbbell hanging straight down, both hands holding the handle under the top head (sumo squat)
+    dbs[0].position.copy(pm().add(V(0, off[0] ?? 0, 0))); dbs[0].quaternion.identity(); dbs[0].visible = true;
   }
-  if (m.db === 'hips') { const p = bp('Hips'), q = bq('Hips').multiply(CANON.Hips.clone().invert()), o = m.dbOff || [.02, .13];
+  if (m.db === 'hips') { const q = bq('Hips').multiply(CANON.Hips.clone().invert()), o = m.dbOff || (m.dbGrip ? [0, -.04] : [.02, .13]);
+    const p = m.dbGrip ? pm() : bp('Hips'); // dbGrip: the dumbbell lies across the hips right under the palms, so the hands stay on it
     dbs[0].position.copy(p.add(V(0, o[0], o[1]).applyQuaternion(q))); dbs[0].quaternion.copy(q.multiply(QZ(90))); dbs[0].visible = true; }
   if (m.db === 'hand2') { // one dumbbell held by both hands at one end (overhead triceps, pullover)
-    const p = bp('LeftHand').add(bp('RightHand')).multiplyScalar(.5), q = bq('LeftForeArm').multiply(CANON.LeftForeArm.clone().invert());
-    if (m.dbHang) { dbs[0].position.copy(p.add(V(0, -.11, 0))); dbs[0].quaternion.identity(); } // hangs straight down from the hands
-    else { dbs[0].position.copy(p.add(V(0, -.09, 0).applyQuaternion(q))); dbs[0].quaternion.copy(q); }
+    const p = pm(), q = bq('LeftForeArm').multiply(CANON.LeftForeArm.clone().invert());
+    if (m.dbHang) { dbs[0].position.copy(p.add(V(0, off[0] ?? .02, 0))); dbs[0].quaternion.identity(); } // hangs straight down from the hands
+    else { dbs[0].position.copy(p.add(V(0, off[0] ?? -.02, 0).applyQuaternion(q))); dbs[0].quaternion.copy(q); }
     dbs[0].visible = true;
   }
 }
@@ -324,12 +329,51 @@ function mergeGeos(gs) { // small manual merge (positions + normals + index)
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(ind); return g;
 }
 
+/* ---------- bobble-head face ----------
+   opt.face = { img, chin }: a cut-out head photo (transparent background) and where its chin sits, as a fraction of the
+   picture's height from the bottom. Her own neck and head are shrunk away, and the photo is drawn as a flat card that
+   always faces the camera, with its chin pinned to the base of her neck so it rides on her shoulders through the move. */
+const FACE_H = .5; // card height in metres (a real head with hair is about .25)
+let faceSpr = null, faceShadow = null; const faceTex = new WeakMap();
+function face(f) {
+  if (!faceSpr) {
+    faceSpr = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
+    faceSpr.renderOrder = 999; faceSpr.frustumCulled = false; scene.add(faceSpr);
+    faceShadow = new THREE.Mesh(new THREE.SphereGeometry(.15, 16, 12), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+    faceShadow.castShadow = true; scene.add(faceShadow);
+  }
+  faceSpr.visible = faceShadow.visible = !!f;
+  if (!f) return;
+  let tx = faceTex.get(f.img);
+  if (!tx) { tx = new THREE.Texture(f.img); tx.colorSpace = THREE.SRGBColorSpace; tx.needsUpdate = true; faceTex.set(f.img, tx); }
+  if (faceSpr.material.map !== tx) { faceSpr.material.map = tx; faceSpr.material.needsUpdate = true; }
+  const iw = f.img.naturalWidth || f.img.width, ih = f.img.naturalHeight || f.img.height;
+  const base = bp('neck'), up = bp('Head').sub(base).normalize();
+  faceSpr.center.set(.5, .5);
+  faceSpr.scale.set(FACE_H * iw / ih, FACE_H, 1);
+  faceSpr.userData = { base, up, w: FACE_H * iw / ih, chin: f.chin ?? .12 };
+  faceShadow.position.copy(base).add(up.clone().multiplyScalar(.2));
+  B.neck.scale.setScalar(.001); root.updateMatrixWorld(true);
+}
+// after the camera is placed: the card always faces the camera, turned in the picture so its top points the way her head
+// points (upright when she stands, sideways when she lies down, upside down when she is upside down), chin on her shoulders
+function placeFace() {
+  const { base, up, chin } = faceSpr.userData, hh = FACE_H / 2;
+  cam.updateMatrixWorld(); const e = cam.matrixWorld.elements, R = V(e[0], e[1], e[2]), U = V(e[4], e[5], e[6]);
+  let ux = up.dot(R), uy = up.dot(U); const l = Math.hypot(ux, uy);
+  // head pointing almost straight at the camera: ease towards upright so the card never spins
+  const k = Math.max(0, .35 - l); ux = ux + 0 * k; uy = uy + k * 2; const n = Math.hypot(ux, uy) || 1; ux /= n; uy /= n;
+  faceSpr.material.rotation = Math.atan2(-ux, uy);
+  const d = hh - chin * FACE_H;
+  faceSpr.position.copy(base).add(R.multiplyScalar(ux * d)).add(U.multiplyScalar(uy * d));
+}
+
 /* ---------- render ---------- */
 export function render(target, id, t, opt = {}) {
   const m = MOVES[id]; if (!m || !root) return false;
   const fr = frameFor(id);
   const pz = poseAt(m, t); pose(m, pz, fr.A, curMir);
-  props(m); band(m);
+  props(m); band(m); face(opt.face);
   if (m.mat) { const c = fr.c; mat.position.set(c.x, .004, c.z); mat.rotation.y = (m.matYaw || 0) * D; }
   if (m.step) { const [fwd, w, h, d, side = 0] = m.step; const yaw = (m.view ?? 90) * 0; // step sits on the floor in body coordinates
     step.position.set(fr.a0.x + side, 0, fr.a0.z + fwd); const { top, base } = step.userData;
@@ -342,13 +386,14 @@ export function render(target, id, t, opt = {}) {
   const dist = need / 2 / Math.tan(fov / 2) + Math.max(fr.s.x, fr.s.z) * .5;
   cam.aspect = asp; cam.updateProjectionMatrix();
   cam.position.set(c.x + Math.sin(yaw) * Math.cos(el) * dist, c.y + Math.sin(el) * dist, c.z + Math.cos(yaw) * Math.cos(el) * dist);
-  cam.lookAt(c);
+  cam.lookAt(c); if (opt.face) placeFace();
   light.position.set(c.x + Math.sin(yaw + .7) * 3, 4.5, c.z + Math.cos(yaw + .7) * 3); light.target.position.copy(c);
   renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.setScissorTest(true);
   renderer.setClearColor(0x000000, 0); renderer.clear();
   renderer.render(scene, cam);
   const ctx = target.getContext('2d'); ctx.clearRect(0, 0, W, H);
   ctx.drawImage(renderer.domElement, 0, 1024 - H, W, H, 0, 0, W, H);
+  if (opt.face) { B.neck.scale.setScalar(1); root.updateMatrixWorld(true); }
   return true;
 }
 // a representative still for thumbnails: the end of the move (or the key named by 'thumb')

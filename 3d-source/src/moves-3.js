@@ -13,9 +13,9 @@ export default function (E) {
   const back = { b: [-90, 0, 0] };
 
   // Russian twist
-  const rtA = { b: [-42, 0, 0], lh: [93, 8, 0], rh: [93, 8, 0], lk: 85, rk: 85, lf: 50, rf: 50, ls: [52, 24, 80], rs: [52, 24, 80], le: 85, re: 85, n: [20, 0] };
-  d('rt', { view: 0, el: 30, mat: 1, anchor: 'hips', db: 'chestlevel', alt: true, T: 3.2, keys: [rtA,
-    { ...rtA, s: [20, 0, 45], n: [15, 0], ls: [57.5, 7.5, 60.5], rs: [57, -23, 68.5], le: 10, re: 6 }] });
+  const rtA = { b: [-42, 0, 0], lh: [93, 8, 0], rh: [93, 8, 0], lk: 85, rk: 85, lf: 50, rf: 50, ls: [52, 19, 80], rs: [52, 19, 80], le: 85, re: 85, n: [20, 0] };
+  d('rt', { view: 0, el: 30, mat: 1, anchor: 'hips', db: 'chest', dbOff: [-.02, .02], alt: true, T: 3.2, keys: [rtA,
+    { ...rtA, s: [20, 0, 45], n: [15, 0], ls: [57.5, -0.5, 60.5], rs: [57, -29.5, 68.5], le: 25, re: 20 }] });
 
   // Hip thrust
   d('ht', { view: 80, el: 10, db: 'hips', step: [-0.88, 0.8, 0.3, 0.35], T: 3.2, hold: .25, keys: [

@@ -1,0 +1,27 @@
+<!DOCTYPE html><html><body>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/examples/jsm/":"../node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// Finds dbOff=[along, forward] for two-handed holds: minimises iron heads inside the hands plus any dumbbell part inside the rest of the body,
+// with a small pull toward the default. URL: gripopt.html?mod=../src/moves-1.js&ids=sus&n=24
+import * as E from '../src/engine.js';
+import * as THREE from 'three';
+const q=new URLSearchParams(location.search);const mod=await import(q.get('mod')+'?'+Date.now());mod.default(E);await E.init('../woman-hq.glb');
+let scene=E.engine.root;while(scene.parent)scene=scene.parent;let mesh;E.engine.root.traverse(o=>{if(o.isSkinnedMesh)mesh=o});
+const g=mesh.geometry,NV=g.attributes.position.count,bones=mesh.skeleton.bones,si=g.attributes.skinIndex,sw=g.attributes.skinWeight;
+const ISH=new Uint8Array(NV);for(let i=0;i<NV;i++){let b=0,bw=-1;for(let k=0;k<4;k++){const w=sw.getComponent(i,k);if(w>bw){bw=w;b=si.getComponent(i,k)}}ISH[i]=/(Hand|Thumb|Index|Middle|Ring|Pinky)/.test(bones[b].name)?1:/ForeArm/.test(bones[b].name)?2:0}
+const DBS=[];scene.traverse(o=>{if(o.isGroup&&o.children.length===3&&o.children.every(c=>c.geometry&&c.geometry.type==='CylinderGeometry'))DBS.push(o)});
+const N=+(q.get('n')||24),cv=document.createElement('canvas');cv.width=24;cv.height=32;const v=new THREE.Vector3();const OUT={};
+for(const id of q.get('ids').split(',')){const m=mod.SPEC[id];const T=(m.T||2.6)*(m.alt&&m.loop!=='cycle'?2:1);const d=DBS[0];const frames=[];
+ for(let k=0;k<N;k++){const t=k/N*T;const pos=o=>{m.dbOff=o;E.render(cv,id,t);d.updateMatrixWorld(true);return{p:d.position.clone(),q:d.quaternion.clone()}};
+  const z=pos([0,0]),a=pos([.1,0]),b=pos([0,.1]);const ua=a.p.clone().sub(z.p).multiplyScalar(10),ub=b.p.clone().sub(z.p).multiplyScalar(10);
+  mesh.updateMatrixWorld(true);const pts=[];for(let i=0;i<NV;i+=2){v.fromBufferAttribute(g.attributes.position,i);mesh.applyBoneTransform(i,v);v.applyMatrix4(mesh.matrixWorld);if(v.distanceTo(z.p)<.35)pts.push(v.x,v.y,v.z,ISH[i])}
+  frames.push({p:z.p,q:z.q,ua,ub,pts})}
+ const cost=(A,Bf)=>{let worst=0,sum=0;for(const f of frames){const c=f.p.clone().addScaledVector(f.ua,A).addScaledVector(f.ub,Bf);const qi=f.q.clone().invert();let fm=0;
+   for(let j=0;j<f.pts.length;j+=4){const l=new THREE.Vector3(f.pts[j]-c.x,f.pts[j+1]-c.y,f.pts[j+2]-c.z).applyQuaternion(qi);const rr=Math.hypot(l.x,l.z),h=f.pts[j+3];let dep=0;
+    for(const s of[-1,1]){const ay=Math.abs(l.y-s*.095);if(ay<.0325&&rr<.045)dep=Math.max(dep,Math.min(.045-rr,.0325-ay))}
+    if(h!==1&&Math.abs(l.y)<.0625&&rr<.014)dep=Math.max(dep,Math.min(.014-rr,.0625-Math.abs(l.y)));
+    if(h===1)dep=Math.max(0,dep-.004);fm=Math.max(fm,dep)}worst=Math.max(worst,fm);sum+=fm}return{worst,mean:sum/frames.length}};
+ let best=null;const ok=(A,Bf)=>m.db==='chestlevel'?Math.hypot(A,Bf)<=.03+1e-9:Math.abs(A)<=(+(q.get('amax')||.05))+1e-9&&Math.abs(Bf)<=.03+1e-9;for(let A=-.2;A<=.16;A+=.01)for(let Bf=-.04;Bf<=.1;Bf+=.01){if(!ok(A,Bf))continue;const c=cost(A,Bf);const s=c.worst+c.mean+.02*Math.hypot(A,Bf);if(!best||s<best.s)best={s,A:+A.toFixed(2),B:+Bf.toFixed(2),...c}}
+ const c0=cost(0,0);OUT[id]={best:[best.A,best.B],worstcm:+(best.worst*100).toFixed(1),meancm:+(best.mean*100).toFixed(1),defaultWorstcm:+(c0.worst*100).toFixed(1)}}
+window.OUT=OUT;document.title='done';
+</script></body></html>

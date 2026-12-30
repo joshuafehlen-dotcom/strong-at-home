@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><body><script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/examples/jsm/":"../node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// Solve one key's arms (symmetric ls/rs, le/re) so each palm lands on a target point in the dumbbell's own frame
+// (y along the handle, z away from the body for the hips hold). URL: ?mod=&id=&key=&tgt=y,z
+import * as E from '../src/engine.js';import * as THREE from 'three';
+const q=new URLSearchParams(location.search);const mod=await import(q.get('mod')+'?'+Date.now());mod.default(E);await E.init('../woman-hq.glb');
+const id=q.get('id'),ki=+q.get('key'),[TY,TZ]=q.get('tgt').split(',').map(Number);const m=mod.SPEC[id];const B=E.engine.B;const cv=document.createElement('canvas');cv.width=24;cv.height=32;
+let scene=E.engine.root;while(scene.parent)scene=scene.parent;
+const palm=h=>{const b=B[h];const p=b.getWorldPosition(new THREE.Vector3());const c=b.children.find(x=>/Middle1/.test(x.name));return c?p.lerp(c.getWorldPosition(new THREE.Vector3()),.7):p};
+const base=JSON.parse(JSON.stringify(m.keys[ki]));const cur={s:[...base.ls],e:base.le};
+const f=()=>{const k={...base,ls:cur.s,rs:cur.s,le:cur.e,re:cur.e};E.define('__t',{...m,alt:false,loop:'cycle',keys:[k,k]});E.render(cv,'__t',0);
+ let db;scene.traverse(o=>{if(o.isGroup&&o.visible&&o.children.length===3&&o.children.every(c=>c.geometry&&c.geometry.type==='CylinderGeometry'))db=o});
+ db.updateMatrixWorld(true);const inv=db.matrixWorld.clone().invert();let err=0,out={};
+ for(const h of['LeftHand','RightHand']){const lp=palm(h).applyMatrix4(inv);out[h]=lp.toArray().map(x=>+x.toFixed(3));const ty=Math.sign(lp.y)*TY;err+=Math.hypot(lp.x,lp.y-ty,lp.z-TZ)}
+ return {err,out}};
+if(q.get('at')){const T=E.spec?0:0;window.OUT={};for(const a of q.get('at').split(',')){E.render(cv,id,+a*(m.T||3));let db;scene.traverse(o=>{if(o.isGroup&&o.visible&&o.children.length===3&&o.children.every(c=>c.geometry&&c.geometry.type==='CylinderGeometry'))db=o});db.updateMatrixWorld(true);const inv=db.matrixWorld.clone().invert();window.OUT[a]=['LeftHand','RightHand'].map(h=>palm(h).applyMatrix4(inv).toArray().map(x=>+x.toFixed(3)))}document.title='done';throw 0}
+let best=f().err;for(let step=8;step>=.5;step/=2)for(let it=0;it<40;it++){let imp=false;for(let i=0;i<4;i++)for(const dd of[step,-step]){if(i<3)cur.s[i]+=dd;else cur.e+=dd;const c=f().err;if(c<best-1e-6){best=c;imp=true}else{if(i<3)cur.s[i]-=dd;else cur.e-=dd}}if(!imp)break}
+const r=f();window.OUT={ls:cur.s,le:cur.e,errcm:+(r.err*100).toFixed(1),local:r.out};document.title='done';</script></body></html>

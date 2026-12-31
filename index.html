@@ -525,12 +525,13 @@ const pyr=(def,reps,rounds)=>{if(rounds<2||!M[def][1].includes('d')||FAST.has(de
 const fresh=(w,start,used,like)=>{const eq=eqOf(w),ok=a=>M[a]&&!used.has(a)&&M[a][1].split('').every(c=>eq.includes(c));let q=start,seen=new Set(q);
  for(let d=0;d<3;d++){const nx=[];for(const x of q)for(const a of (M[x]&&M[x][3])||[])if(!seen.has(a)){seen.add(a);nx.push(a)}const hit=nx.find(a=>ok(a)&&HOLD.has(a)===HOLD.has(like))||nx.find(ok);if(hit)return hit;q=nx}return null};
 /* Session length (the lighter 4th week aims 15% lower): about 0.9 min per set in real use (her 18-set "30 min" took ~20 min).
-   30 min aims for ~30 sets, 60 min for ~62 sets. 60 min adds two extra blocks (E, F) that mirror
+   30 min aims for ~20-24 sets (she asked for 20-25), 60 min for ~62 sets. 60 min adds two extra blocks (E, F) that mirror
    blocks A and B with different moves of the same kind, so an hour isn't the same moves over and over.
    Rounds are handed out one block at a time, earliest blocks first, until the target is reached. */
-const blocksFor=(w,len,wk=1)=>{const ph=phaseOf(wk),used=new Set(wMoves(w).map(x=>x.def)),long=len==60,T=Math.round((long?62:30)*(ph===3?.85:1)),cap=long?5:4;
+const blocksFor=(w,len,wk=1)=>{const ph=phaseOf(wk),used=new Set(wMoves(w).map(x=>x.def)),long=len==60,T=Math.round((long?62:24)*(ph===3?.85:1)),cap=long?5:4;
  const src=w.b.map((x,bi)=>({bi,kind:x[0],mv:x[2].map(y=>{let def=y[0];if(wk%2===0){def=altFor(w,y[0],y[1],used);used.add(def)}return [def,y[1]]})}));
  if(long)[0,1].forEach(k=>{const b=w.b[k];if(!b)return;src.push({bi:src.length,kind:b[0],mv:b[2].map(y=>{let def=altFor(w,y[0],y[1],used);if(used.has(def))def=fresh(w,[y[0]],used,y[0])||fresh(w,wMoves(w).map(z=>z.def),used,y[0])||def;used.add(def);return [def,y[1]]})})});
+ while(src.length>2&&src.reduce((a,b)=>a+2*b.mv.length,0)>T)src.pop(); /* too many blocks for the target even at 2 rounds: drop the last */
  const r=src.map(()=>2);let sets=src.reduce((a,b)=>a+2*b.mv.length,0),grew=true;
  while(grew){grew=false;for(let i=0;i<src.length;i++){const n=src[i].mv.length;if(r[i]<cap&&sets+n<=T){r[i]++;sets+=n;grew=true}}}
  return src.map((b,i)=>{const rounds=r[i];
